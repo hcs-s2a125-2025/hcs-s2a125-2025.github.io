@@ -1407,6 +1407,8 @@ function triggerPulse(fighter, chargeRatio = 0) {
     ? 1.25 + clampedRatio * 0.55
     : fighter.def.returningProjectile
       ? rangeLife * 1.75
+      : style === "mystic_eye"
+      ? rangeLife * 4
       : isSlimeDrop
         ? Math.max(rangeLife, 0.48)
         : rangeLife;
