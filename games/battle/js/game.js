@@ -2994,8 +2994,21 @@ function update(dt) {
         }
       }
       if (pl.accelX) {
+        const previousVx = pl.vx;
         pl.vx += pl.accelX * dt;
+        if (pl.style === "boomerang" && Math.sign(previousVx) !== Math.sign(pl.vx)) pl.hasTurned = true;
         pl.dir = Math.sign(pl.vx) || pl.dir;
+      }
+      if (pl.style === "boomerang" && pl.hasTurned) {
+        const owner = fighters.find((fighter) => fighter.id === pl.ownerId);
+        if (owner && Math.hypot(owner.x + owner.w / 2 - pl.x, owner.y + owner.h / 2 - pl.y) < 34) {
+          owner.specialCooldown = 0;
+          owner.pendingSpecialCooldown = 0;
+          spawnPopup(owner.x + owner.w / 2, owner.y - 28, "☠️ 鎌を回収！ CT回復", "#c4b5fd");
+          spawnParticles(pl.x, pl.y, 16, "#c4b5fd");
+          pulses.splice(i, 1);
+          continue;
+        }
       }
       if (pl.teddyRoll) {
         if (pl.rollPhase === "drop") {
@@ -3032,6 +3045,15 @@ function update(dt) {
         pl.y += (pl.vy || 0) * dt;
       }
 
+      if (pl.ownerId) {
+        for (let z = hazardZones.length - 1; z >= 0; z--) {
+          const minion = hazardZones[z];
+          if (minion.type === "snowman_minion" && minion.ownerId !== pl.ownerId && Math.hypot(pl.x - minion.x, pl.y - minion.y) < pl.radius + minion.radius) {
+            spawnParticles(minion.x, minion.y, 10, "#d9f5ff");
+            hazardZones.splice(z, 1);
+          }
+        }
+      }
       pl.trail = pl.trail || [];
       pl.trailClock = (pl.trailClock || 0) + dt;
       if (pl.trailClock >= 0.065) {
@@ -4567,6 +4589,19 @@ function drawPulsesAndParticles() {
       ctx.arc(r * 0.15, 0, r * 0.42, 0, Math.PI * 2);
       ctx.fill();
 
+    } else if (pl.style === "playing_card") {
+      ctx.rotate(Math.atan2(pl.vy || 0, pl.vx || 1) * 0.25);
+      ctx.fillStyle = "#fffaf0";
+      ctx.strokeStyle = pl.color || "#c77dff";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-pl.radius * 0.62, -pl.radius * 0.9, pl.radius * 1.24, pl.radius * 1.8, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pl.color || "#c77dff";
+      ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(Math.random() < 0.5 ? "♠" : "♦", 0, 0);
+    } else if (pl.style === "jack_box") {
+      ctx.fillStyle = "#9d4edd"; ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-pl.radius, -pl.radius * 0.8, pl.radius * 2, pl.radius * 1.6, 4); ctx.fill(); ctx.stroke();
+      ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎁", 0, 0);
     } else if (pl.style === "boomerang") {
       ctx.rotate((pl.age || 0) * 18);
       ctx.strokeStyle = pl.color;
