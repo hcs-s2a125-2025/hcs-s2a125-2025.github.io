@@ -645,7 +645,7 @@ const CHARACTER_DEFS = {
   "⛄": {
     emoji: "⛄",
     abilityName: "❄️ スノーボール",
-    abilityDesc: "山なりの雪玉を投げる。チャージで雪玉が大きくなり、威力とノックバックが増加",
+    abilityDesc: "山なりの雪玉を投げる。チャージでノックバックのみが増加",
     specialName: "特殊：⛄ ミニ雪だるま召喚",
     specialDesc: "敵を追う小さな雪だるまを召喚。1体につき最大3発の雪玉を撃ち、被弾すると消滅（同時最大2体・CT 12s）",
     specialType: "snowman_summon",
