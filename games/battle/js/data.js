@@ -406,7 +406,7 @@ const CHARACTER_DEFS = {
     minPulseRangeLife: 0.35,
     maxPulseRangeLife: 1.15,
     pulseRangeChargeExponent: 2.35,
-    pulseCooldown: 0.85,
+    pulseCooldown: 1.0,
     homingStrength: 0.45,
     projectileStyle: "mystic_eye",
     projectileColorOverride: "#4cc9f0",
