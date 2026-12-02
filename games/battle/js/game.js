@@ -1429,7 +1429,8 @@ function triggerPulse(fighter, chargeRatio = 0) {
     rollPhase: isTeddyRoll ? "drop" : "",
     rollSpeed: isTeddyRoll ? 260 : 0,
     dir: fighter.facing,
-    radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1) * (isArcProjectile ? 1 + clampedRatio * 0.6 : 1),
+    radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1) * ((isArcProjectile || style === "playing_card") ? 1 + clampedRatio * 0.6 : 1),
+    damage: (isArcProjectile || style === "playing_card") ? 1 + Math.round(clampedRatio) : 1,
     knockVx: (baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1),
     chillDuration: fighter.def.chillOnHit || 0,
     pullOnHit: !!fighter.def.pullOnHit || style === "crescent",
@@ -3282,7 +3283,7 @@ function update(dt) {
             const impactKnockback = (pl.knockVx || 380) * (pl.impactBurstRadius > 0 ? 1.18 : 1);
             const owner = fighters.find((f) => f.id === pl.ownerId);
             const pullTargetX = pl.pullOnHit && owner ? owner.x + owner.w / 2 : null;
-            hitFighter(target, pullTargetX ?? pl.x, impactKnockback, pl.chillDuration || 0, 1, pl.pullOnHit ? (pl.pullSpeed || 420) : 0);
+            hitFighter(target, pullTargetX ?? pl.x, impactKnockback, pl.chillDuration || 0, pl.damage || 1, pl.pullOnHit ? (pl.pullSpeed || 420) : 0);
             // finishMatch() clears attack arrays; do not append follow-up effects
             // or continue iterating the old projectile list after a KO.
             if (screenMode !== "battle") return;
