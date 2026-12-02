@@ -1386,6 +1386,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
   const style = fighter.def.projectileStyle || "mega_wave";
   if (fighter.def.attackLockDuration) fighter.attackLockTimer = fighter.def.attackLockDuration;
   const isBullet = style === "bullet";
+  const isArcProjectile = style === "snowball" || style === "candy";
   const isBounceBall = style === "bounce_ball";
   const isPoopBomb = style === "poop_bomb";
   const isSlimeDrop = style === "slime_drop";
@@ -1417,8 +1418,8 @@ function triggerPulse(fighter, chargeRatio = 0) {
     y: fighter.def.groundWave ? GROUND_Y - 10 : cy,
     baseY: fighter.def.groundWave ? GROUND_Y - 10 : cy,
     vx: fighter.facing * fighter.def.pulseSpeed * (fighter.gear.pulseSpeedMultiplier || 1),
-    vy: isTeddyFriend ? -390 - clampedRatio * 110 : isTeddyRoll ? 120 : isTearDrop ? -290 - clampedRatio * 90 : isBounceBall ? -320 - clampedRatio * 120 : isPoopBomb ? -210 - clampedRatio * 95 : isSlimeDrop ? -195 - clampedRatio * 75 : 0,
-    gravity: isTeddyFriend ? 1250 : isTeddyRoll ? 900 : isTearDrop ? 980 : isBounceBall ? 1350 : isPoopBomb ? 980 : isSlimeDrop ? 1050 : 0,
+    vy: isTeddyFriend ? -390 - clampedRatio * 110 : isTeddyRoll ? 120 : isTearDrop ? -290 - clampedRatio * 90 : isBounceBall ? -320 - clampedRatio * 120 : isPoopBomb ? -210 - clampedRatio * 95 : isSlimeDrop ? -195 - clampedRatio * 75 : isArcProjectile ? -170 - clampedRatio * 120 : 0,
+    gravity: isTeddyFriend ? 1250 : isTeddyRoll ? 900 : isTearDrop ? 980 : isBounceBall ? 1350 : isPoopBomb ? 980 : isSlimeDrop ? 1050 : isArcProjectile ? 760 : 0,
     teddyBounces: isTeddyFriend ? 1 + Math.floor(clampedRatio * 2) : 0,
     teddyLanded: 0,
     teddyRoll: isTeddyRoll,
@@ -1430,7 +1431,8 @@ function triggerPulse(fighter, chargeRatio = 0) {
     radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1),
     knockVx: (baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1),
     chillDuration: fighter.def.chillOnHit || 0,
-    pullOnHit: !!fighter.def.pullOnHit,
+    pullOnHit: !!fighter.def.pullOnHit || style === "crescent",
+    pullSpeed: fighter.def.pullSpeed || (style === "crescent" ? 150 : 0),
     pullSpeed: fighter.def.pullSpeed || 0,
     homingStrength: fighter.def.homingStrength || 0,
     waveAmplitude: fighter.def.waveAmplitude || 0,
@@ -1617,7 +1619,59 @@ function triggerSpecialAction(fighter) {
   const cy = fighter.y + fighter.h / 2;
   Sound.sfx("special");
 
-  if (type === "bandage_change") {
+  if (type === "trick_or_treat") {
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    const roll = Math.floor(Math.random() * 4);
+    const target = fighters.find((other) => other.id !== fighter.id);
+    const tx = target ? target.x + target.w / 2 : cx + fighter.facing * 100;
+    const ty = target ? target.y + target.h / 2 : cy;
+    if (roll === 0 && target) {
+      target.slowTimer = Math.max(target.slowTimer || 0, 2.2);
+      spawnPopup(tx, ty - 24, "🕸️ WEB!", "#c77dff");
+      spawnParticles(tx, ty, 18, "#c77dff");
+    } else if (roll === 1 && target) {
+      hitFighter(target, cx, 560, 0, 0);
+      spawnPopup(tx, ty - 24, "👻 BOO!", "#e8e6ff");
+      spawnParticles(tx, ty, 20, "#e8e6ff");
+    } else if (roll === 2) {
+      if (fighter.hp < fighter.maxHp) {
+        fighter.hp = Math.min(fighter.maxHp, fighter.hp + 1);
+        spawnPopup(cx, cy - 30, "🍬 HP +1!", "#ff9f1c");
+        Sound.sfx("item");
+      } else {
+        shockwaves.push({ ownerId: fighter.id, x: cx, y: cy, maxRadius: 92, radius: 12, life: 0.25, maxLife: 0.25, color: "#ff9f1c", knockVx: 430, hitIds: new Set() });
+        spawnPopup(cx, cy - 30, "🍬 CANDY BURST!", "#ff9f1c");
+      }
+      spawnParticles(cx, cy, 16, "#ff9f1c");
+    } else {
+      fighter.candySpeedTimer = 3.0;
+      spawnPopup(cx, cy - 30, "🍭 SPEED UP!", "#ff70a6");
+      spawnParticles(cx, cy, 16, "#ff70a6");
+    }
+    fighter.squashX = 1.22; fighter.squashY = 0.82;
+  } else if (type === "moon_gravity") {
+    fighter.moonGravityTimer = fighter.def.moonGravityDuration || 5;
+    fighter.pendingSpecialCooldown = fighter.def.specialCooldown;
+    hazardZones.push({ ownerId: fighter.id, type: "moon_gravity", x: VIEW_WIDTH / 2, y: 76, radius: 460, life: fighter.moonGravityTimer, maxLife: fighter.moonGravityTimer, color: "#d9d5ff" });
+    spawnPopup(cx, cy - 30, "🌕 MOON GRAVITY!", "#e8e6ff");
+    spawnParticles(VIEW_WIDTH / 2, 76, 28, "#e8e6ff");
+    fighter.squashX = 1.2; fighter.squashY = 0.82;
+  } else if (type === "snowman_summon") {
+    const active = hazardZones.filter((zone) => zone.type === "snowman_minion" && zone.ownerId === fighter.id).length;
+    if (active >= 2) {
+      spawnPopup(cx, cy - 28, "⛄ 2体まで召喚中！", "#d9f5ff");
+      return;
+    }
+    hazardZones.push({ ownerId: fighter.id, type: "snowman_minion", x: cx + fighter.facing * 38, y: cy, radius: 16, life: 12, maxLife: 12, color: "#d9f5ff", shots: 0, shotTimer: 1.5, hp: 1 });
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    spawnPopup(cx, cy - 28, "⛄ SNOWMAN!", "#d9f5ff");
+    spawnParticles(cx, cy, 16, "#d9f5ff");
+  } else if (type === "jack_in_box") {
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    pulses.push({ ownerId: fighter.id, playerColor: fighter.accentColor, style: "jack_box", x: cx + fighter.facing * 24, y: cy, vx: fighter.facing * 390, vy: -230, gravity: 900, dir: fighter.facing, radius: 20, knockVx: 0, life: 1.6, maxLife: 1.6, age: 0, color: "#c77dff" });
+    spawnPopup(cx, cy - 28, "🎁 SURPRISE!", "#c77dff");
+    spawnParticles(cx, cy, 12, "#c77dff");
+  } else if (type === "bandage_change") {
     const limit = fighter.def.bandageChangeLimit || 2;
     if ((fighter.bandageChangesUsed || 0) >= limit) {
       spawnPopup(cx, cy - 28, "🩹 包帯はもう残っていない！", "#ff5c8a");
