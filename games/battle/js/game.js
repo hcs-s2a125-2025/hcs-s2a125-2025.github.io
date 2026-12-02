@@ -1388,7 +1388,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
   if (fighter.def.attackLockDuration) fighter.attackLockTimer = fighter.def.attackLockDuration;
   const isBullet = style === "bullet";
   const isArcProjectile = style === "snowball" || style === "candy";
-  const isBounceBall = style === "bounce_ball";
+  const isBounceBall = style === "bounce_ball" || style === "playing_card";
   const isPoopBomb = style === "poop_bomb";
   const isSlimeDrop = style === "slime_drop";
   const isTeddyFriend = style === "teddy_friend";
@@ -1419,8 +1419,8 @@ function triggerPulse(fighter, chargeRatio = 0) {
     y: fighter.def.groundWave ? GROUND_Y - 10 : cy,
     baseY: fighter.def.groundWave ? GROUND_Y - 10 : cy,
     vx: fighter.facing * fighter.def.pulseSpeed * (fighter.gear.pulseSpeedMultiplier || 1),
-    vy: isTeddyFriend ? -390 - clampedRatio * 110 : isTeddyRoll ? 120 : isTearDrop ? -290 - clampedRatio * 90 : isBounceBall ? -320 - clampedRatio * 120 : isPoopBomb ? -210 - clampedRatio * 95 : isSlimeDrop ? -195 - clampedRatio * 75 : isArcProjectile ? -170 - clampedRatio * 120 : 0,
-    gravity: isTeddyFriend ? 1250 : isTeddyRoll ? 900 : isTearDrop ? 980 : isBounceBall ? 1350 : isPoopBomb ? 980 : isSlimeDrop ? 1050 : isArcProjectile ? 760 : 0,
+    vy: isTeddyFriend ? -390 - clampedRatio * 110 : isTeddyRoll ? 120 : isTearDrop ? -290 - clampedRatio * 90 : style === "playing_card" ? -25 - clampedRatio * 45 : isBounceBall ? -320 - clampedRatio * 120 : isPoopBomb ? -210 - clampedRatio * 95 : isSlimeDrop ? -195 - clampedRatio * 75 : isArcProjectile ? -170 - clampedRatio * 120 : 0,
+    gravity: isTeddyFriend ? 1250 : isTeddyRoll ? 900 : isTearDrop ? 980 : style === "playing_card" ? 180 : isBounceBall ? 1350 : isPoopBomb ? 980 : isSlimeDrop ? 1050 : isArcProjectile ? 760 : 0,
     teddyBounces: isTeddyFriend ? 1 + Math.floor(clampedRatio * 2) : 0,
     teddyLanded: 0,
     teddyRoll: isTeddyRoll,
@@ -1609,6 +1609,25 @@ function triggerJokerBurst(ownerId, playerColor, x, y, dir) {
     });
     spawnParticles(x, y, 16, "#c77dff");
   }
+}
+
+function triggerJackInBox(pl) {
+  const target = fighters.find((fighter) => fighter.id !== pl.ownerId);
+  const roll = Math.floor(Math.random() * 4);
+  if (roll === 0) {
+    shockwaves.push({ ownerId: pl.ownerId, x: pl.x, y: pl.y, maxRadius: 86, radius: 12, life: 0.24, maxLife: 0.24, color: "#ffd166", knockVx: 480, hitIds: new Set() });
+    spawnPopup(pl.x, pl.y - 24, "🎭 SPRING TRAP!", "#ffd166");
+  } else if (roll === 1 && target) {
+    target.slowTimer = Math.max(target.slowTimer || 0, 1.8);
+    spawnPopup(target.x + target.w / 2, target.y - 24, "🐍 SNAKE!", "#72efdd");
+  } else if (roll === 2) {
+    for (let n = -1; n <= 1; n++) pulses.push({ ownerId: pl.ownerId, style: "joker_card", x: pl.x, y: pl.y, vx: n * 170 + (pl.dir || 1) * 420, vy: n * 100, dir: pl.dir || 1, radius: 12, knockVx: 300, life: 0.5, maxLife: 0.5, age: 0, color: "#c77dff", isSubCard: true });
+    spawnPopup(pl.x, pl.y - 24, "🃏 CARD SHOWER!", "#c77dff");
+  } else {
+    shockwaves.push({ ownerId: pl.ownerId, x: pl.x, y: pl.y, maxRadius: 64, radius: 10, life: 0.2, maxLife: 0.2, color: "#ff5c8a", knockVx: 390, hitIds: new Set() });
+    spawnPopup(pl.x, pl.y - 24, "💣 BOOM!", "#ff5c8a");
+  }
+  spawnParticles(pl.x, pl.y, 20, "#c77dff");
 }
 
 function triggerSpecialAction(fighter) {
@@ -3069,7 +3088,7 @@ function update(dt) {
           pl.y + hitR >= p.y &&
           pl.y - hitR <= p.y + p.h
         ) {
-          if (pl.style === "bounce_ball" || pl.ricochets > 0) {
+          if (pl.style === "bounce_ball" || pl.style === "playing_card" || pl.ricochets > 0) {
             if (pl.style !== "bounce_ball") pl.ricochets -= 1;
             pl.vx = -pl.vx;
             pl.dir = -pl.dir;
@@ -3108,7 +3127,7 @@ function update(dt) {
         continue;
       }
 
-      if (pl.style === "bounce_ball" && pl.vy > 0) {
+      if ((pl.style === "bounce_ball" || pl.style === "playing_card") && pl.vy > 0) {
         for (const p of stage.platforms) {
           if (p.type === "wall") continue;
           if (pl.x >= p.x && pl.x <= p.x + p.w && pl.y + pl.radius >= p.y && pl.y - pl.radius <= p.y + 14) {
@@ -3121,6 +3140,7 @@ function update(dt) {
       }
 
       if (pl.vy > 0 && pl.y >= GROUND_Y) {
+        if (pl.style === "jack_box") { triggerJackInBox(pl); pulses.splice(i, 1); continue; }
         // 🧸通常攻撃: 着地を消滅扱いにせず、転がりフェーズへ切り替えて更新ループを続ける
         if (pl.teddyRoll && pl.rollPhase === "drop") {
           pl.y = GROUND_Y - pl.radius * 0.82;
@@ -3142,7 +3162,7 @@ function update(dt) {
           continue;
         }
 
-        if (pl.style === "bounce_ball" && (pl.groundBounces || 0) < 2) {
+        if ((pl.style === "bounce_ball" || pl.style === "playing_card") && (pl.groundBounces || 0) < 2) {
           pl.y = GROUND_Y - pl.radius;
           pl.vy = -Math.max(300, Math.abs(pl.vy) * 0.72);
           pl.groundBounces = (pl.groundBounces || 0) + 1;
@@ -3208,6 +3228,11 @@ function update(dt) {
 
         const dist = Math.hypot(pl.x - tcx, pl.y - tcy);
         if (dist <= pl.radius + target.w * 0.5) {
+          if (pl.style === "jack_box") {
+            triggerJackInBox(pl);
+            pulses.splice(i, 1);
+            continue;
+          }
           if (target.barrierTimer > 0) {
             pl.ownerId = target.id;
             pl.vx = -pl.vx * 1.15;
@@ -3256,7 +3281,7 @@ function update(dt) {
               });
               spawnParticles(pl.x, pl.y, 14, "#ff9f1c");
               spawnParticles(pl.x, pl.y, 8, "#ff5c8a");
-            } else if (pl.style === "bounce_ball") {
+            } else if (pl.style === "bounce_ball" || pl.style === "playing_card") {
               spawnParticles(pl.x, pl.y, 16, pl.color);
               spawnParticles(pl.x, pl.y, 8, "#ffd166");
             } else if (pl.style === "party_popper") {
@@ -4449,7 +4474,7 @@ function drawPulsesAndParticles() {
       ctx.textBaseline = "middle";
       ctx.fillText("🧸", 0, 0);
 
-    } else if (pl.style === "bounce_ball") {
+    } else if (pl.style === "bounce_ball" || pl.style === "playing_card") {
       ctx.rotate((pl.age || 0) * 14);
       ctx.fillStyle = pl.color;
       ctx.beginPath();
