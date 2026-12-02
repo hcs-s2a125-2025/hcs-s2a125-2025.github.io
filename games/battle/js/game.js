@@ -2955,6 +2955,9 @@ function update(dt) {
     for (let i = pulses.length - 1; i >= 0; i--) {
       const pl = pulses[i];
       pl.age = (pl.age || 0) + dt;
+      if (pl.style === "snowball" && Math.random() < 0.24) {
+        spawnParticles(pl.x - pl.vx * 0.018, pl.y - pl.vy * 0.018, 1, Math.random() < 0.5 ? "#f7fdff" : "#a8e5ff");
+      }
       if (pl.style === "jack_box" && pl.landed) {
         pl.openTimer -= dt;
         if (Math.random() < 0.5) spawnParticles(pl.x + (Math.random() - 0.5) * 14, GROUND_Y - 18, 1, "#ffd166");
@@ -3213,6 +3216,10 @@ function update(dt) {
         } else if (pl.style === "mecha_missile") {
           spawnParticles(pl.x, GROUND_Y, 12, "#ff9f1c");
           spawnParticles(pl.x, GROUND_Y, 6, "#ff5c8a");
+        } else if (pl.style === "snowball") {
+          spawnParticles(pl.x, GROUND_Y - 4, 14, "#f7fdff");
+          spawnParticles(pl.x, GROUND_Y - 4, 8, "#a8e5ff");
+          spawnImpactFlash(pl.x, GROUND_Y - 4, "#d9f5ff", 38, 0.16);
         } else {
           spawnParticles(pl.x, GROUND_Y, 6, pl.color);
         }
@@ -3328,6 +3335,10 @@ function update(dt) {
               });
               spawnParticles(pl.x, pl.y, 14, "#ff9f1c");
               spawnParticles(pl.x, pl.y, 8, "#ff5c8a");
+            } else if (pl.style === "snowball") {
+              spawnParticles(pl.x, pl.y, 18, "#f7fdff");
+              spawnParticles(pl.x, pl.y, 12, "#a8e5ff");
+              spawnImpactFlash(pl.x, pl.y, "#d9f5ff", 46, 0.18);
             } else if (pl.style === "bounce_ball" || pl.style === "playing_card") {
               spawnParticles(pl.x, pl.y, 16, pl.color);
               spawnParticles(pl.x, pl.y, 8, "#ffd166");
@@ -3411,6 +3422,8 @@ function update(dt) {
             spawnParticles(hz.x, hz.y, 14, "#4cc9f0");
           }
         }
+      } else if (hz.type === "moon_gravity") {
+        // 月は重力・移動制限の視覚効果のみ。接触ダメージ判定は行わない。
       } else if (hz.type === "slime_pool") {
         for (const target of fighters) {
           if (target.id === hz.ownerId || target.hp <= 0) continue;
