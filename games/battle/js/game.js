@@ -1643,17 +1643,17 @@ function triggerSpecialAction(fighter) {
   if (type === "trick_or_treat") {
     fighter.specialCooldown = fighter.def.specialCooldown;
     const roll = Math.floor(Math.random() * 4);
-    const target = fighters.find((other) => other.id !== fighter.id);
-    const tx = target ? target.x + target.w / 2 : cx + fighter.facing * 100;
-    const ty = target ? target.y + target.h / 2 : cy;
-    if (roll === 0 && target) {
-      target.slowTimer = Math.max(target.slowTimer || 0, 2.2);
-      spawnPopup(tx, ty - 24, "🕸️ WEB!", "#c77dff");
-      spawnParticles(tx, ty, 18, "#c77dff");
-    } else if (roll === 1 && target) {
-      hitFighter(target, cx, 560, 0, 0);
-      spawnPopup(tx, ty - 24, "👻 BOO!", "#e8e6ff");
-      spawnParticles(tx, ty, 20, "#e8e6ff");
+    if (roll === 0 || roll === 1) {
+      const trickStyle = roll === 0 ? "trick_web" : "trick_ghost";
+      const trickColor = roll === 0 ? "#c77dff" : "#e8e6ff";
+      pulses.push({
+        ownerId: fighter.id, playerColor: fighter.accentColor, style: trickStyle,
+        x: cx + fighter.facing * 24, y: cy, vx: fighter.facing * 520, vy: -35,
+        dir: fighter.facing, radius: 15, knockVx: roll === 1 ? 560 : 0,
+        life: 1.25, maxLife: 1.25, age: 0, color: trickColor
+      });
+      spawnPopup(cx, cy - 30, roll === 0 ? "🕸️ TRICK!" : "👻 TRICK!", trickColor);
+      spawnParticles(cx + fighter.facing * 24, cy, 12, trickColor);
     } else if (roll === 2) {
       if (fighter.hp < fighter.maxHp) {
         fighter.hp = Math.min(fighter.maxHp, fighter.hp + 1);
@@ -3261,6 +3261,20 @@ function update(dt) {
 
         const dist = Math.hypot(pl.x - tcx, pl.y - tcy);
         if (dist <= pl.radius + target.w * 0.5) {
+          if (pl.style === "trick_web") {
+            target.slowTimer = Math.max(target.slowTimer || 0, 2.2);
+            spawnPopup(tcx, target.y - 24, "🕸️ WEB!", "#c77dff");
+            spawnParticles(pl.x, pl.y, 18, "#c77dff");
+            pulses.splice(i, 1);
+            continue;
+          }
+          if (pl.style === "trick_ghost") {
+            hitFighter(target, pl.x, 560, 0, 0);
+            spawnPopup(tcx, target.y - 24, "👻 BOO!", "#e8e6ff");
+            spawnParticles(pl.x, pl.y, 20, "#e8e6ff");
+            pulses.splice(i, 1);
+            continue;
+          }
           if (pl.style === "jack_box") {
             triggerJackInBox(pl);
             pulses.splice(i, 1);
@@ -3342,13 +3356,13 @@ function update(dt) {
         const direction = Math.sign(dx) || 1;
         hz.x += (distance < 105 ? -direction : direction) * 82 * dt;
         hz.x = Math.max(24, Math.min(VIEW_WIDTH - 24, hz.x));
-        hz.y = Math.max(65, GROUND_Y - 38 + Math.sin(timeElapsed * 3 + hz.x * 0.02) * 5);
+        hz.y = GROUND_Y - 18;
         hz.shotTimer -= dt;
         if (hz.shots < 3 && hz.shotTimer <= 0) {
           hz.shotTimer = hz.shots === 0 ? 3.0 : 3.0;
           hz.shots++;
           const angle = Math.atan2(target.y + target.h / 2 - hz.y, tx - hz.x);
-          pulses.push({ ownerId: hz.ownerId, playerColor: owner.accentColor, style: "snowball", x: hz.x, y: hz.y, vx: Math.cos(angle) * 420, vy: Math.sin(angle) * 420, dir: direction, radius: 9, knockVx: 280, life: 0.85, maxLife: 0.85, age: 0, color: "#d9f5ff" });
+          pulses.push({ ownerId: hz.ownerId, playerColor: owner.accentColor, style: "snowball", x: hz.x, y: hz.y - 6, vx: Math.cos(angle) * 420, vy: Math.sin(angle) * 420, dir: direction, radius: 10, knockVx: 280, life: 0.85, maxLife: 0.85, age: 0, color: "#d9f5ff" });
           spawnParticles(hz.x, hz.y, 5, "#d9f5ff");
         }
         if (hz.shots >= 3 && hz.shotTimer <= 0) { spawnParticles(hz.x, hz.y, 10, "#d9f5ff"); hazardZones.splice(i, 1); continue; }
@@ -4600,6 +4614,37 @@ function drawPulsesAndParticles() {
       ctx.arc(r * 0.15, 0, r * 0.42, 0, Math.PI * 2);
       ctx.fill();
 
+    } else if (pl.style === "crescent") {
+      ctx.font = '30px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🌛", 0, 0);
+      ctx.strokeStyle = "rgba(232,230,255,0.55)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, pl.radius + 3, -0.85, 0.85); ctx.stroke();
+    } else if (pl.style === "tear_drop") {
+      ctx.font = '29px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("💧", 0, 0);
+      ctx.globalAlpha *= 0.6;
+      ctx.fillStyle = "#79caff"; ctx.beginPath(); ctx.ellipse(-pl.radius * 0.7, 0, pl.radius * 0.35, 3, -0.25, 0, Math.PI * 2); ctx.fill();
+    } else if (pl.style === "snowball") {
+      const r = pl.radius * 0.95;
+      ctx.fillStyle = "#f7fdff"; ctx.strokeStyle = "#a8e5ff"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.beginPath(); ctx.arc(-r * 0.28, -r * 0.3, r * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '13px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("❄️", 0, 1);
+    } else if (pl.style === "candy") {
+      ctx.font = '27px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍬", 0, 0);
+    } else if (pl.style === "trick_web") {
+      ctx.font = '28px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🕸️", 0, 0);
+      ctx.strokeStyle = "rgba(199,125,255,0.65)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, pl.radius + 5, 0, Math.PI * 2); ctx.stroke();
+    } else if (pl.style === "trick_ghost") {
+      ctx.font = '29px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👻", 0, 0);
     } else if (pl.style === "playing_card") {
       ctx.rotate(Math.atan2(pl.vy || 0, pl.vx || 1) * 0.25);
       ctx.fillStyle = "#fffaf0";
