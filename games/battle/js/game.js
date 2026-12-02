@@ -1143,7 +1143,8 @@ function isSpecialActive(f) {
     f.stealthTimer > 0 ||
     f.dashStrikeTimer > 0 ||
     f.meteorSlamActive ||
-    f.mindChargeTimer > 0
+    f.mindChargeTimer > 0 ||
+    f.moonGravityTimer > 0
   );
 }
 
@@ -2470,6 +2471,15 @@ function stepFighter(f, input, dt, platforms) {
     }
   }
 
+  if (f.moonGravityTimer > 0) {
+    f.moonGravityTimer = Math.max(0, f.moonGravityTimer - dt);
+    if (f.moonGravityTimer === 0 && f.pendingSpecialCooldown > 0) {
+      f.specialCooldown = f.pendingSpecialCooldown;
+      f.pendingSpecialCooldown = 0;
+    }
+  }
+
+  if (f.candySpeedTimer > 0) f.candySpeedTimer = Math.max(0, f.candySpeedTimer - dt);
   if (!isSpecialActive(f) && !f.warpBeacon && !f.atlasPin && f.specialCooldown > 0) {
     f.specialCooldown = Math.max(0, f.specialCooldown - dt * (f.gear.specialCooldownRate || 1));
   }
@@ -2553,7 +2563,10 @@ function stepFighter(f, input, dt, platforms) {
     const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const chargeSlow = f.mindChargeTimer > 0 ? 0.35 : 1.0;
     const starBonus = f.starTimer > 0 ? 1.24 : 1.0;
-    const speedBonus = (f.stealthTimer > 0 ? 1.25 : 1.0) * chillSpeedFactor * slimeSpeedFactor * chargeSlow * starBonus;
+    const moonAffected = hazardZones.some((zone) => zone.type === "moon_gravity" && zone.ownerId !== f.id && zone.life > 0);
+    const candySpeedBonus = f.candySpeedTimer > 0 ? 1.35 : 1.0;
+    const speedBonus = (f.stealthTimer > 0 ? 1.25 : 1.0) * chillSpeedFactor * slimeSpeedFactor * chargeSlow * starBonus * candySpeedBonus * (moonAffected ? 0.32 : 1.0);
+    if (moonAffected) input.jumpPressed = false;
     if (moveDir !== 0) {
       f.facing = moveDir;
       const accel = f.onGround ? 2400 : 1500;
@@ -2621,8 +2634,13 @@ function stepFighter(f, input, dt, platforms) {
     f.hoverTimer = Math.max(0, f.hoverTimer - dt);
     f.vy = 0;
   } else {
+    const moonAffected = hazardZones.some((zone) => zone.type === "moon_gravity" && zone.ownerId !== f.id && zone.life > 0);
     const gravScale = f.mindChargeTimer > 0 ? 0.45 : (f.def.gravityScale || 1.0);
-    f.vy += (f.meteorSlamActive ? GRAVITY * 1.6 : GRAVITY * gravScale) * dt;
+    if (moonAffected) {
+      f.vy = Math.max(-185, Math.min(75, f.vy - 220 * dt));
+    } else {
+      f.vy += (f.meteorSlamActive ? GRAVITY * 1.6 : GRAVITY * gravScale) * dt;
+    }
   }
 
   f.x += f.vx * dt;
@@ -3256,6 +3274,27 @@ function update(dt) {
 
     for (let i = hazardZones.length - 1; i >= 0; i--) {
       const hz = hazardZones[i];
+      if (hz.type === "snowman_minion") {
+        const owner = fighters.find((fighter) => fighter.id === hz.ownerId);
+        const target = fighters.find((fighter) => fighter.id !== hz.ownerId && fighter.hp > 0);
+        if (!owner || !target) { hazardZones.splice(i, 1); continue; }
+        const tx = target.x + target.w / 2;
+        const dx = tx - hz.x;
+        const distance = Math.abs(dx);
+        const direction = Math.sign(dx) || 1;
+        hz.x += (distance < 105 ? -direction : direction) * 82 * dt;
+        hz.x = Math.max(24, Math.min(VIEW_WIDTH - 24, hz.x));
+        hz.y = Math.max(65, GROUND_Y - 38 + Math.sin(timeElapsed * 3 + hz.x * 0.02) * 5);
+        hz.shotTimer -= dt;
+        if (hz.shots < 3 && hz.shotTimer <= 0) {
+          hz.shotTimer = hz.shots === 0 ? 3.0 : 3.0;
+          hz.shots++;
+          const angle = Math.atan2(target.y + target.h / 2 - hz.y, tx - hz.x);
+          pulses.push({ ownerId: hz.ownerId, playerColor: owner.accentColor, style: "snowball", x: hz.x, y: hz.y, vx: Math.cos(angle) * 420, vy: Math.sin(angle) * 420, dir: direction, radius: 9, knockVx: 280, life: 0.85, maxLife: 0.85, age: 0, color: "#d9f5ff" });
+          spawnParticles(hz.x, hz.y, 5, "#d9f5ff");
+        }
+        if (hz.shots >= 3 && hz.shotTimer <= 0) { spawnParticles(hz.x, hz.y, 10, "#d9f5ff"); hazardZones.splice(i, 1); continue; }
+      }
       hz.life -= dt;
       if (Math.random() < 0.25) {
         spawnParticles(hz.x + (Math.random() - 0.5) * hz.radius * 1.6, hz.y - 4, 1, hz.color);
@@ -4023,7 +4062,17 @@ function drawPulsesAndParticles() {
     const alpha = Math.min(1, hz.life / 0.35);
     ctx.save();
     ctx.globalAlpha = alpha * 0.88;
-    if (hz.type === "mystic_orb") {
+    if (hz.type === "moon_gravity") {
+      ctx.globalAlpha = alpha;
+      ctx.font = '68px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🌕", hz.x, hz.y);
+      ctx.strokeStyle = "rgba(232,230,255,0.25)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(hz.x, hz.y + 20, 170, 38, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (hz.type === "snowman_minion") {
+      ctx.font = '28px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⛄", hz.x, hz.y);
+    } else if (hz.type === "mystic_orb") {
       const pulseR = hz.radius + Math.sin(timeElapsed * 10) * 3;
       ctx.fillStyle = "rgba(76, 201, 240, 0.22)";
       ctx.strokeStyle = "#4cc9f0";
