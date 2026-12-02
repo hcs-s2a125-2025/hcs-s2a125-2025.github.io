@@ -201,7 +201,7 @@ const CHARACTER_DEFS = {
     maxPulseRangeLife: 0.98,
     pulseRangeChargeExponent: 2.35,
     pulseCooldown: 0.38,
-    projectileStyle: "bounce_ball",
+    projectileStyle: "playing_card",
     invincibleDuration: 1.05,
     knockbackScale: 1.0,
     shockwaveRadius: 0
