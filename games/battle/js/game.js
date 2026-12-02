@@ -1429,7 +1429,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
     rollPhase: isTeddyRoll ? "drop" : "",
     rollSpeed: isTeddyRoll ? 260 : 0,
     dir: fighter.facing,
-    radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1),
+    radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1) * (isArcProjectile ? 1 + clampedRatio * 0.6 : 1),
     knockVx: (baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1),
     chillDuration: fighter.def.chillOnHit || 0,
     pullOnHit: !!fighter.def.pullOnHit || style === "crescent",
@@ -2954,6 +2954,12 @@ function update(dt) {
     for (let i = pulses.length - 1; i >= 0; i--) {
       const pl = pulses[i];
       pl.age = (pl.age || 0) + dt;
+      if (pl.style === "jack_box" && pl.landed) {
+        pl.openTimer -= dt;
+        if (Math.random() < 0.5) spawnParticles(pl.x + (Math.random() - 0.5) * 14, GROUND_Y - 18, 1, "#ffd166");
+        if (pl.openTimer <= 0) { triggerJackInBox(pl); pulses.splice(i, 1); continue; }
+        continue;
+      }
       if (pl.returningProjectile && pl.age >= pl.returnAt) {
         const owner = fighters.find((f) => f.id === pl.ownerId);
         if (owner) {
@@ -3162,7 +3168,11 @@ function update(dt) {
       }
 
       if (pl.vy > 0 && pl.y >= GROUND_Y) {
-        if (pl.style === "jack_box") { triggerJackInBox(pl); pulses.splice(i, 1); continue; }
+        if (pl.style === "jack_box") {
+          pl.landed = true; pl.vx = 0; pl.vy = 0; pl.openTimer = 0.48;
+          spawnParticles(pl.x, GROUND_Y - 4, 8, "#c77dff");
+          continue;
+        }
         // 🧸通常攻撃: 着地を消滅扱いにせず、転がりフェーズへ切り替えて更新ループを続ける
         if (pl.teddyRoll && pl.rollPhase === "drop") {
           pl.y = GROUND_Y - pl.radius * 0.82;
