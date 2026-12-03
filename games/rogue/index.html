@@ -350,10 +350,16 @@ body.deep-dungeon button:hover { background: #57303b; }
         <div class="legend-item"><span class="legend-icon">🪜</span>階段</div>
         <div class="legend-item"><span class="legend-icon">💰</span>金貨</div>
         <div class="legend-item"><span class="legend-icon">🧪</span>回復薬</div>
+        <div class="legend-item"><span class="legend-icon">🐀</span>ネズミ</div>
         <div class="legend-item"><span class="legend-icon">💀</span>コボルト</div>
         <div class="legend-item"><span class="legend-icon">👻</span>オーク</div>
         <div class="legend-item"><span class="legend-icon">🪬</span>コウモリ</div>
         <div class="legend-item"><span class="legend-icon">🧌</span>トロール</div>
+        <div class="legend-item"><span class="legend-icon">🟢</span>スライム</div>
+        <div class="legend-item"><span class="legend-icon">🏹</span>スケルトン弓兵</div>
+        <div class="legend-item"><span class="legend-icon">🧙</span>闇の魔術師</div>
+        <div class="legend-item"><span class="legend-icon">🛡️</span>重装兵</div>
+        <div class="legend-item"><span class="legend-icon">🧟</span>ゾンビ</div>
     </div>
 
     <button onclick="restart()">NEW GAME</button>
@@ -567,7 +573,7 @@ function createMonster(x, y) {
     const types = [
         ["🐀", "Rat", 4, 1, "quick"], ["💀", "Kobold", 5, 1, "normal"],
         ["👻", "Orc", 8, 2, "normal"], ["🪬", "Bat", 4, 1, "quick"],
-        ["🧌", "Troll", 12, 3, "heavy"], ["🟢", "Slime", 7, 1, "split"],
+        ["🧌", "Troll", 12, 3, "heavy"], ["🟢", "Slime", 7, 1, "normal"],
         ["🏹", "Skeleton Archer", 6, 2, "ranged"], ["🧙", "Dark Mage", 7, 2, "mage"],
         ["🛡️", "Armored Guard", 15, 2, "heavy"], ["🧟", "Zombie", 10, 2, "undead"]
     ];
@@ -665,6 +671,10 @@ function takeTurn() {
     turns++;
 
     for (let m of [...monsters]) {
+        if (m.behavior === "undead" && turns % 5 === 0 && m.hp < m.maxhp) {
+            m.hp++;
+            log(`${m.emoji} ${m.name} slowly regenerates.`);
+        }
         let distance =
             Math.abs(m.x - player.x) +
             Math.abs(m.y - player.y);
