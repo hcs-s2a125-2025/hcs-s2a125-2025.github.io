@@ -255,6 +255,17 @@ button:hover {
         grid-template-columns: 1fr;
     }
 }
+/* 階層ごとの色調変化とタイルの質感 */
+body { transition: background 0.5s, color 0.5s; }
+.tile-floor:nth-child(7n) { background-color: #18221a; }
+.tile-floor:nth-child(19n) { background-color: #20251b; }
+.tile-player { animation: playerPulse 1.8s ease-in-out infinite; }
+@keyframes playerPulse { 0%,100% { filter: drop-shadow(0 0 2px rgba(184,213,173,.45)); } 50% { filter: drop-shadow(0 0 5px rgba(184,213,173,.9)); } }
+body.deep-dungeon { background: #10090c; color: #d4aaa5; }
+body.deep-dungeon .panel { background: #1a1116; border-color: #54333b; }
+body.deep-dungeon .tile-floor { background-color: #21151b; border-color: #2b1b22; }
+body.deep-dungeon button { background: #3a2028; border-color: #75404b; color: #e0c0c3; }
+body.deep-dungeon button:hover { background: #57303b; }
 </style>
 </head>
 
@@ -498,9 +509,14 @@ function createMap(preservePlayerStats = false) {
     for (let i = 1; i < rooms.length; i++) {
         let room = rooms[i];
 
-        if (Math.random() < 0.75) {
+        const spawnChance = Math.min(0.95, 0.65 + depth * 0.035);
+        if (Math.random() < spawnChance) {
             let p = randomRoomPosition(room);
             monsters.push(createMonster(p.x, p.y));
+            if (depth >= 4 && Math.random() < 0.25) {
+                let q = randomRoomPosition(room);
+                monsters.push(createMonster(q.x, q.y));
+            }
         }
 
         if (Math.random() < 0.7) {
@@ -549,22 +565,18 @@ function randomRoomPosition(room) {
 // モンスター生成（絵文字割り当て）
 function createMonster(x, y) {
     const types = [
-        [EMOJI.kobold, "Kobold", 5, 1],
-        [EMOJI.orc, "Orc", 8, 2],
-        [EMOJI.bat, "Bat", 4, 1],
-        [EMOJI.troll, "Troll", 12, 3]
+        ["🐀", "Rat", 4, 1, "quick"], ["💀", "Kobold", 5, 1, "normal"],
+        ["👻", "Orc", 8, 2, "normal"], ["🪬", "Bat", 4, 1, "quick"],
+        ["🧌", "Troll", 12, 3, "heavy"], ["🟢", "Slime", 7, 1, "split"],
+        ["🏹", "Skeleton Archer", 6, 2, "ranged"], ["🧙", "Dark Mage", 7, 2, "mage"],
+        ["🛡️", "Armored Guard", 15, 2, "heavy"], ["🧟", "Zombie", 10, 2, "undead"]
     ];
-
-    let t = types[rand(0, types.length - 1)];
-
-    return {
-        x: x,
-        y: y,
-        emoji: t[0],
-        name: t[1],
-        hp: t[2],
-        atk: t[3]
-    };
+    const pool = depth < 3 ? types.slice(0, 6) : depth < 6 ? types.slice(0, 8) : types;
+    let t = pool[rand(0, pool.length - 1)];
+    const scale = Math.floor((depth - 1) / 3);
+    return { x, y, emoji: t[0], name: t[1], hp: t[2] + scale * 2,
+        maxhp: t[2] + scale * 2, atk: t[3] + Math.floor((depth - 1) / 5),
+        behavior: t[4], cooldown: 0 };
 }
 
 // 敵検索
@@ -657,45 +669,37 @@ function takeTurn() {
             Math.abs(m.x - player.x) +
             Math.abs(m.y - player.y);
 
-        // 隣接していれば攻撃
+        const ranged = m.behavior === "ranged" || m.behavior === "mage";
+        const clearShot = m.x === player.x || m.y === player.y;
+        if (ranged && clearShot && distance <= (m.behavior === "mage" ? 6 : 5)) {
+            if (m.cooldown > 0) m.cooldown--;
+            else {
+                const damage = rand(1, m.atk);
+                player.hp -= damage;
+                m.cooldown = m.behavior === "mage" ? 1 : 2;
+                log(`${m.emoji} ${m.name} fires at you for ${damage} damage!`);
+                if (player.hp <= 0) { player.hp = 0; render(); endGame(); return; }
+                continue;
+            }
+        }
         if (distance === 1) {
             let damage = rand(1, m.atk);
             player.hp -= damage;
-
             log(`${m.emoji} ${m.name} hits you for ${damage}.`);
-
-            if (player.hp <= 0) {
-                player.hp = 0;
-                render();
-                endGame();
-                return;
+            if (player.hp <= 0) { player.hp = 0; render(); endGame(); return; }
+            if (m.behavior === "quick" && Math.random() < 0.5) {
+                const bx = m.x - Math.sign(player.x - m.x);
+                const by = m.y - Math.sign(player.y - m.y);
+                if (map[by]?.[bx] === "." && !monsterAt(bx, by)) { m.x = bx; m.y = by; }
             }
-        } else {
-            // プレイヤーを追跡
-            if (Math.random() < 0.65) {
-                let dx = player.x - m.x;
-                let dy = player.y - m.y;
-
-                if (Math.abs(dx) > Math.abs(dy)) {
-                    dy = 0;
-                } else {
-                    dx = 0;
-                }
-
-                dx = Math.sign(dx);
-                dy = Math.sign(dy);
-
-                let nx = m.x + dx;
-                let ny = m.y + dy;
-
-                if (
-                    map[ny]?.[nx] === "." &&
-                    !monsterAt(nx, ny) &&
-                    !(nx === player.x && ny === player.y)
-                ) {
-                    m.x = nx;
-                    m.y = ny;
-                }
+        } else if (Math.random() < (m.behavior === "quick" ? 0.9 : 0.65)) {
+            let dx = player.x - m.x, dy = player.y - m.y;
+            if (ranged && distance <= 3) { dx = -dx; dy = -dy; }
+            if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0;
+            dx = Math.sign(dx); dy = Math.sign(dy);
+            let nx = m.x + dx, ny = m.y + dy;
+            if (map[ny]?.[nx] === "." && !monsterAt(nx, ny) && !(nx === player.x && ny === player.y)) {
+                m.x = nx; m.y = ny;
             }
         }
     }
@@ -717,7 +721,7 @@ function descend() {
 
     createMap(true);
 
-    log(`${EMOJI.stairs} You descend to level ${depth}.`);
+    log(`${EMOJI.stairs} You descend to level ${depth}. The dungeon grows darker...`);
 
     render();
 }
@@ -804,6 +808,7 @@ function render() {
     mapEl.innerHTML = "";
     mapEl.appendChild(fragment);
 
+    document.body.classList.toggle("deep-dungeon", depth >= 5);
     // ステータス更新
     el("depth").textContent = depth;
     el("gold").textContent = gold;
