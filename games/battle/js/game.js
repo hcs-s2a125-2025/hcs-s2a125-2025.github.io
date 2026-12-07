@@ -1371,13 +1371,15 @@ function triggerPulse(fighter, chargeRatio = 0) {
   fighter.squashX = 1.2;
   fighter.squashY = 0.85;
   if (fighter.def.projectileStyle === "eight_ball") {
-    fighter.rollAttackTimer = 0.42;
+    const charge = Math.max(0, Math.min(1, chargeRatio));
+    fighter.rollAttackTimer = 0.14 + charge * 0.48;
+    fighter.rollAttackSpeed = 360 + charge * 620;
     fighter.rollAttackDirection = fighter.facing;
     fighter.rollAttackHitIds = new Set();
-    fighter.vx = fighter.facing * 720;
-    spawnPopup(fighter.x + fighter.w / 2, fighter.y - 28, "🎱 ROLL!", "#e0e0e0");
-    spawnParticles(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, 10, "#d9d9d9");
-    spawnImpactFlash(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, "#ffffff", 38, 0.14);
+    fighter.vx = fighter.facing * fighter.rollAttackSpeed;
+    spawnPopup(fighter.x + fighter.w / 2, fighter.y - 28, charge >= 0.95 ? "🎱 FULL ROLL!" : "🎱 ROLL!", "#e0e0e0");
+    spawnParticles(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, 10 + Math.round(charge * 8), "#d9d9d9");
+    spawnImpactFlash(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, "#ffffff", 38 + charge * 18, 0.14);
     return;
   }
   if (fighter.stealthTimer > 0) {
@@ -2735,7 +2737,7 @@ function stepFighter(f, input, dt, platforms) {
     }
   }
 
-  if (f.rollAttackTimer > 0) f.vx = f.rollAttackDirection * 720;
+  if (f.rollAttackTimer > 0) f.vx = f.rollAttackDirection * f.rollAttackSpeed;
 
   f.x += f.vx * dt;
   if (f.x < 16) {
