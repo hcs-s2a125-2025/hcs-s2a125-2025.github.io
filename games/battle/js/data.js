@@ -715,7 +715,7 @@ const CHARACTER_DEFS = {
   "👽": {
     emoji: "👽",
     abilityName: "🔫 エイリアン・レーザーライフル",
-    abilityDesc: "通常攻撃：チャージ不可のレーザーを発射。射程が長く、発射後は長めのクールダウン（CT 1.25s）",
+    abilityDesc: "通常攻撃：チャージ不可の長射程レーザー（CT 2.0s）。色はランダムで、赤＝強ノックバック／青＝スロウ／緑＝減速／紫＝移動反転",
     specialName: "特殊：🛸 アブダクション・マインドコントロール",
     specialDesc: "射程内の相手をUFOでさらい洗脳。1.8秒間、左右移動操作を反転させる（射程360px・CT 8.5s）",
     specialType: "alien_abduction",
@@ -729,7 +729,7 @@ const CHARACTER_DEFS = {
     pulseRadius: 7,
     minPulseRangeLife: 0.72,
     maxPulseRangeLife: 0.72,
-    pulseCooldown: 1.25,
+    pulseCooldown: 2.0,
     projectileStyle: "alien_laser",
     noPulseCharge: true,
     projectileColorOverride: "#7dff5a",
