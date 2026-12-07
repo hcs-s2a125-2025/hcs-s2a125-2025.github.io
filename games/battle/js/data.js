@@ -765,6 +765,30 @@ const CHARACTER_DEFS = {
     impactBurstRadius: 70,
     noAirJump: true,
   },
+  "🎱": {
+    emoji: "🎱",
+    abilityName: "🎱 エイトボール・ロール",
+    abilityDesc: "通常攻撃：自分自身を撃ち出して高速体当たり（CT 0.65s）",
+    specialName: "特殊：🎱 バンクショット",
+    specialDesc: "自分を球として撃ち出す特殊弾。壁で1回反射し、相手に当たると大きく吹き飛ばす（CT 5.5s）",
+    specialType: "bank_shot",
+    specialCooldown: 5.5,
+    moveSpeed: 270,
+    jumpVel: -690,
+    doubleJumpVel: -610,
+    pulseSpeed: 700,
+    pulseRadius: 23,
+    minPulseRangeLife: 0.2,
+    maxPulseRangeLife: 0.2,
+    pulseCooldown: 0.65,
+    projectileStyle: "eight_ball",
+    noPulseCharge: true,
+    projectileColorOverride: "#252525",
+    baseKnockVx: 520,
+    invincibleDuration: 1.05,
+    knockbackScale: 0.95,
+    shockwaveRadius: 0
+  },
 };
 
 const SELECTABLE_CHARACTERS = Object.keys(CHARACTER_DEFS).filter(
