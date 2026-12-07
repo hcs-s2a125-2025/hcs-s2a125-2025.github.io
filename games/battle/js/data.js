@@ -731,7 +731,7 @@ const CHARACTER_DEFS = {
     maxPulseRangeLife: 0.72,
     pulseCooldown: 2.0,
     projectileStyle: "alien_laser",
-    noPulseCharge: true,
+    noPulseCharge: false,
     projectileColorOverride: "#7dff5a",
     baseKnockVx: 360,
     invincibleDuration: 1.05,
@@ -768,7 +768,7 @@ const CHARACTER_DEFS = {
   "🎱": {
     emoji: "🎱",
     abilityName: "🎱 エイトボール・ロール",
-    abilityDesc: "通常攻撃：自分自身を撃ち出して高速体当たり（CT 0.65s）",
+    abilityDesc: "通常攻撃：チャージして自分を撃ち出す。溜めるほど突進距離が伸びる（CT 0.65s）",
     specialName: "特殊：🎱 バンクショット",
     specialDesc: "自分を球として撃ち出す特殊弾。壁で1回反射し、相手に当たると大きく吹き飛ばす（CT 5.5s）",
     specialType: "bank_shot",
