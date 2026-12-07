@@ -782,7 +782,7 @@ const CHARACTER_DEFS = {
     maxPulseRangeLife: 0.2,
     pulseCooldown: 0.65,
     projectileStyle: "eight_ball",
-    noPulseCharge: true,
+    noPulseCharge: false,
     projectileColorOverride: "#252525",
     baseKnockVx: 520,
     invincibleDuration: 1.05,
