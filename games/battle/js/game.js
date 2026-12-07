@@ -985,6 +985,7 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     stealthTimer: 0,
     chillTimer: 0,
     slowTimer: 0,
+    mindControlTimer: 0,
     bandageChangeTimer: 0,
     bandageChangesUsed: 0,
     attackLockTimer: 0,
@@ -1075,6 +1076,7 @@ function finishMatch(winner, reason) {
     f.barrierTimer = 0;
     f.bandageChangeTimer = 0;
     f.mindChargeTimer = 0;
+    f.mindControlTimer = 0;
     f.dashStrikeTimer = 0;
     f.meteorSlamActive = false;
     f.isChargingPulse = false;
@@ -1190,6 +1192,7 @@ function updateHud() {
   const statusIcons = (f) => {
     let s = "";
     if (f.chillTimer > 0) s += "❄️";
+    if (f.mindControlTimer > 0) s += "🧠";
     if (f.slowTimer > 0) s += "🟢";
     if (f.starTimer > 0) s += "⭐";
     if (f.orbitTimer > 0) s += "🔥";
@@ -1642,7 +1645,25 @@ function triggerSpecialAction(fighter) {
   const cy = fighter.y + fighter.h / 2;
   Sound.sfx("special");
 
-  if (type === "trick_or_treat") {
+  if (type === "alien_abduction") {
+    const target = fighters.find((other) => other.id !== fighter.id && other.hp > 0);
+    if (!target) return;
+    const targetCx = target.x + target.w / 2;
+    const targetCy = target.y + target.h / 2;
+    const distance = Math.hypot(targetCx - cx, targetCy - cy);
+    if (distance > (fighter.def.mindControlRange || 360)) {
+      spawnPopup(cx, cy - 28, "🛸 射程外！", "#7dff5a");
+      return;
+    }
+    target.mindControlTimer = fighter.def.mindControlDuration || 1.8;
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    fighter.squashX = 1.18;
+    fighter.squashY = 0.86;
+    spawnPopup(targetCx, target.y - 34, "🧠 MIND CONTROL!", "#7dff5a");
+    spawnParticles(targetCx, targetCy, 18, "#7dff5a");
+    spawnParticles(targetCx, target.y - 18, 12, "#c77dff");
+    updateHud();
+  } else if (type === "trick_or_treat") {
     fighter.specialCooldown = fighter.def.specialCooldown;
     const roll = Math.floor(Math.random() * 4);
     if (roll === 0 || roll === 1) {
@@ -2386,6 +2407,7 @@ function stepFighter(f, input, dt, platforms) {
   if (f.slowTimer > 0) {
     f.slowTimer = Math.max(0, f.slowTimer - dt);
   }
+  if (f.mindControlTimer > 0) f.mindControlTimer = Math.max(0, f.mindControlTimer - dt);
 
   // 包帯交換中はその場から動けず、攻撃・ジャンプもできない
   if (f.bandageChangeTimer > 0) {
@@ -2515,8 +2537,14 @@ function stepFighter(f, input, dt, platforms) {
     f.pulseChargeTime = 0;
   }
   const effectivePulseHeld = !silencedByCryField && (input.pulseHeld || assist.fullAuto);
+  if (f.def.noPulseCharge) {
+    if (effectivePulseHeld && f.pulseCooldown <= 0 && f.mindChargeTimer <= 0) triggerPulse(f, 0);
+    input.pulseReleased = false;
+    f.isChargingPulse = false;
+    f.pulseChargeTime = 0;
+  }
 
-  if (effectivePulseHeld && f.pulseCooldown <= 0 && f.mindChargeTimer <= 0) {
+  if (!f.def.noPulseCharge && effectivePulseHeld && f.pulseCooldown <= 0 && f.mindChargeTimer <= 0) {
     f.isChargingPulse = true;
     f.pulseChargeTime = Math.min(MAX_CHARGE_TIME, f.pulseChargeTime + dt / (f.gear.chargeMultiplier || 1));
 
@@ -2530,7 +2558,7 @@ function stepFighter(f, input, dt, platforms) {
 
   if (input.pulseReleased) {
     input.pulseReleased = false;
-    if (f.isChargingPulse && f.pulseCooldown <= 0 && f.mindChargeTimer <= 0) {
+    if (!f.def.noPulseCharge && f.isChargingPulse && f.pulseCooldown <= 0 && f.mindChargeTimer <= 0) {
       const chargeRatio = f.pulseChargeTime / MAX_CHARGE_TIME;
       triggerPulse(f, chargeRatio);
     }
@@ -2582,7 +2610,8 @@ function stepFighter(f, input, dt, platforms) {
       f.pendingSpecialCooldown = 0;
     }
   } else {
-    const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const rawMoveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const moveDir = rawMoveDir * (f.mindControlTimer > 0 ? -1 : 1);
     const chargeSlow = f.mindChargeTimer > 0 ? 0.35 : 1.0;
     const starBonus = f.starTimer > 0 ? 1.24 : 1.0;
     const moonAffected = hazardZones.some((zone) => zone.type === "moon_gravity" && zone.ownerId !== f.id && zone.life > 0);
@@ -3770,7 +3799,7 @@ const CHARACTER_AURA_COLORS = {
   "🤑": "#ffd166", "🗺️": "#f4c95d", "💩": "#b08968", "💀": "#c4b5fd",
   "🫠": "#8dff7a", "🫥": "#9bf6ff", "🥶": "#70e4ff", "🈁": "#4cc9f0",
   "🪬": "#4cc9f0", "🤖": "#a7b6ff", "🥳": "#ffd166", "👾": "#c77dff",
-  "😇": "#fff1a8", "😈": "#ff5c8a", "🤕": "#fff1d0"
+  "😇": "#fff1a8", "😈": "#ff5c8a", "🤕": "#fff1d0", "👽": "#7dff5a"
 };
 
 function getCharacterAuraColor(fighter) {
@@ -3779,6 +3808,28 @@ function getCharacterAuraColor(fighter) {
 
 function drawFighters() {
   for (const f of fighters) {
+    if (f.mindControlTimer > 0) {
+      const cx = f.x + f.w / 2;
+      const topY = f.y - 48;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.9, f.mindControlTimer / 0.35);
+      ctx.fillStyle = "rgba(125,255,90,0.14)";
+      ctx.strokeStyle = "rgba(125,255,90,0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 36, topY - 8);
+      ctx.lineTo(cx + 36, topY - 8);
+      ctx.lineTo(cx + 20, f.y + 8);
+      ctx.lineTo(cx - 20, f.y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '28px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🛸", cx, topY - 12);
+      ctx.restore();
+    }
     if (f.warpBeacon) {
       const pulse = 1 + Math.sin(timeElapsed * 10) * 0.12;
       ctx.save();
@@ -4095,7 +4146,12 @@ function drawFighters() {
     ctx.fillText(f.emoji, 0, 0);
 
     if (f.pulseTimer > 0) {
-      if (f.def.projectileStyle === "bullet") {
+      if (f.def.projectileStyle === "alien_laser") {
+        ctx.font = '24px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🔫", f.facing * 24, 0);
+      } else if (f.def.projectileStyle === "bullet") {
         ctx.fillStyle = "#ffd166";
         ctx.beginPath();
         ctx.arc(f.facing * 24, 0, 7, 0, Math.PI * 2);
@@ -4259,7 +4315,33 @@ function drawPulsesAndParticles() {
     ctx.translate(pl.x, pl.y);
     ctx.globalAlpha = alpha;
 
-    if (pl.style === "bullet") {
+    if (pl.style === "alien_laser") {
+      ctx.rotate(angle);
+      const r = pl.radius;
+      const tailLen = r * 12;
+      ctx.shadowColor = "#7dff5a";
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = "rgba(125,255,90,0.35)";
+      ctx.lineWidth = r * 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-tailLen, 0);
+      ctx.lineTo(r * 1.5, 0);
+      ctx.stroke();
+      ctx.shadowBlur = 4;
+      ctx.strokeStyle = "#7dff5a";
+      ctx.lineWidth = r * 1.15;
+      ctx.beginPath();
+      ctx.moveTo(-tailLen * 0.75, 0);
+      ctx.lineTo(r * 1.3, 0);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(2, r * 0.45);
+      ctx.beginPath();
+      ctx.moveTo(-tailLen * 0.45, 0);
+      ctx.lineTo(r, 0);
+      ctx.stroke();
+    } else if (pl.style === "bullet") {
       ctx.rotate(angle);
       const r = pl.radius;
       const tailLen = r * 4.5;
