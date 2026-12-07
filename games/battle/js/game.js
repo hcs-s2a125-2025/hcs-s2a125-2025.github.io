@@ -978,6 +978,10 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     pendingSpecialCooldown: 0,
     dashStrikeTimer: 0,
     dashStrikeHitIds: new Set(),
+    rollAttackTimer: 0,
+    rollAttackDirection: 1,
+    rollAttackHitIds: new Set(),
+    rollAngle: 0,
     meteorSlamActive: false,
     mindChargeTimer: 0,
     mindChargeMax: 0.45,
@@ -1366,6 +1370,16 @@ function triggerPulse(fighter, chargeRatio = 0) {
   Sound.sfx("shoot", chargeRatio);
   fighter.squashX = 1.2;
   fighter.squashY = 0.85;
+  if (fighter.def.projectileStyle === "eight_ball") {
+    fighter.rollAttackTimer = 0.42;
+    fighter.rollAttackDirection = fighter.facing;
+    fighter.rollAttackHitIds = new Set();
+    fighter.vx = fighter.facing * 720;
+    spawnPopup(fighter.x + fighter.w / 2, fighter.y - 28, "🎱 ROLL!", "#e0e0e0");
+    spawnParticles(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, 10, "#d9d9d9");
+    spawnImpactFlash(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, "#ffffff", 38, 0.14);
+    return;
+  }
   if (fighter.stealthTimer > 0) {
     fighter.stealthTimer = 0;
     if (fighter.pendingSpecialCooldown > 0) {
@@ -1658,7 +1672,17 @@ function triggerSpecialAction(fighter) {
   const cy = fighter.y + fighter.h / 2;
   Sound.sfx("special");
 
-  if (type === "alien_abduction") {
+  if (type === "bank_shot") {
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    pulses.push({ ownerId: fighter.id, playerColor: fighter.accentColor, style: "bank_shot_ball",
+      x: cx + fighter.facing * 26, y: cy, vx: fighter.facing * 650, vy: -45,
+      dir: fighter.facing, radius: 22, damage: 1, knockVx: 540,
+      life: 1.35, maxLife: 1.35, age: 0, ricochets: 1, color: "#252525" });
+    fighter.squashX = 1.25; fighter.squashY = 0.82;
+    spawnPopup(cx, cy - 30, "🎱 BANK SHOT!", "#e0e0e0");
+    spawnParticles(cx, cy, 18, "#d9d9d9");
+    spawnImpactFlash(cx, cy, "#ffffff", 48, 0.18);
+  } else if (type === "alien_abduction") {
     const target = fighters.find((other) => other.id !== fighter.id && other.hp > 0);
     if (!target) return;
     const targetCx = target.x + target.w / 2;
@@ -2406,6 +2430,10 @@ function stepFighter(f, input, dt, platforms) {
     if (f.orbitHitCooldown > 0) f.orbitHitCooldown = Math.max(0, f.orbitHitCooldown - dt);
   }
   if (f.pulseTimer > 0) f.pulseTimer = Math.max(0, f.pulseTimer - dt);
+  if (f.rollAttackTimer > 0) {
+    f.rollAttackTimer = Math.max(0, f.rollAttackTimer - dt);
+    f.rollAngle += f.rollAttackDirection * 18 * dt;
+  }
   if (f.pulseCooldown > 0) f.pulseCooldown = Math.max(0, f.pulseCooldown - dt);
   if (f.attackLockTimer > 0) f.attackLockTimer = Math.max(0, f.attackLockTimer - dt);
   if (f.teddyGuardTimer > 0) f.teddyGuardTimer = Math.max(0, f.teddyGuardTimer - dt);
@@ -2706,6 +2734,8 @@ function stepFighter(f, input, dt, platforms) {
       f.vy += (f.meteorSlamActive ? GRAVITY * 1.6 : GRAVITY * gravScale) * dt;
     }
   }
+
+  if (f.rollAttackTimer > 0) f.vx = f.rollAttackDirection * 720;
 
   f.x += f.vx * dt;
   if (f.x < 16) {
@@ -3088,6 +3118,12 @@ function update(dt) {
         pl.vy = (pl.vy || 0) + pl.gravity * dt;
       }
       pl.x += pl.vx * dt;
+      if (pl.style === "bank_shot_ball" && pl.ricochets > 0 && (pl.x <= pl.radius || pl.x >= VIEW_WIDTH - pl.radius)) {
+        pl.vx = -pl.vx; pl.dir = -pl.dir; pl.ricochets -= 1;
+        pl.x = Math.max(pl.radius + 1, Math.min(VIEW_WIDTH - pl.radius - 1, pl.x));
+        spawnParticles(pl.x, pl.y, 8, "#d9d9d9");
+        spawnImpactFlash(pl.x, pl.y, "#ffffff", 42, 0.16);
+      }
 
       if (pl.style === "zigzag_spring") {
         pl.y = pl.baseY + Math.sin(pl.age * 28) * 18;
@@ -3533,7 +3569,15 @@ function update(dt) {
     const overlapX = f1.x + f1.w > f2.x && f1.x < f2.x + f2.w;
     const overlapY = f1.y + f1.h > f2.y && f1.y < f2.y + f2.h;
     if (overlapX && overlapY) {
-      if (f1.dashStrikeTimer > 0 && !f1.dashStrikeHitIds.has(f2.id)) {
+      if (f1.rollAttackTimer > 0 && !f1.rollAttackHitIds.has(f2.id)) {
+        f1.rollAttackHitIds.add(f2.id);
+        hitFighter(f2, f1.x + f1.w / 2, 560);
+        if (screenMode !== "battle") return;
+      } else if (f2.rollAttackTimer > 0 && !f2.rollAttackHitIds.has(f1.id)) {
+        f2.rollAttackHitIds.add(f1.id);
+        hitFighter(f1, f2.x + f2.w / 2, 560);
+        if (screenMode !== "battle") return;
+      } else if (f1.dashStrikeTimer > 0 && !f1.dashStrikeHitIds.has(f2.id)) {
         f1.dashStrikeHitIds.add(f2.id);
         hitFighter(f2, f1.x + f1.w / 2, 500);
         if (screenMode !== "battle") return;
@@ -4755,6 +4799,11 @@ function drawPulsesAndParticles() {
     } else if (pl.style === "candy") {
       ctx.font = '27px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍬", 0, 0);
+    } else if (pl.style === "bank_shot_ball") {
+      ctx.font = "31px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🎱", 0, 0);
+      ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, pl.radius + 2, 0, Math.PI * 2); ctx.stroke();
     } else if (pl.style === "trick_web") {
       ctx.font = '28px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🕸️", 0, 0);
