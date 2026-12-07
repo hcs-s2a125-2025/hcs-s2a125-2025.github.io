@@ -1401,9 +1401,19 @@ function triggerPulse(fighter, chargeRatio = 0) {
 
   const clownColors = ["#ff5c8a", "#ffd166", "#72efdd", "#c77dff"];
   const randomClownColor = clownColors[Math.floor(Math.random() * clownColors.length)];
-  const projColor =
-    fighter.def.projectileColorOverride ||
-    (isBullet ? "#ffd166" : isBounceBall ? randomClownColor : fighter.accentColor);
+  const alienLaserEffects = [
+    { id: "impact", color: "#ff5c5c", knockbackMultiplier: 1.45 },
+    { id: "chill", color: "#5ecbff", chillDuration: 0.8 },
+    { id: "slow", color: "#8dff7a", slowDuration: 1.15 },
+    { id: "control", color: "#c77dff", mindControlDuration: 0.7 }
+  ];
+  const alienEffect = style === "alien_laser"
+    ? alienLaserEffects[Math.floor(Math.random() * alienLaserEffects.length)]
+    : null;
+  const projColor = style === "alien_laser"
+    ? alienEffect.color
+    : fighter.def.projectileColorOverride ||
+      (isBullet ? "#ffd166" : isBounceBall ? randomClownColor : fighter.accentColor);
   const projectileLife = style === "teddy_roll"
     ? 5.8
     : style === "teddy_friend"
@@ -1436,8 +1446,11 @@ function triggerPulse(fighter, chargeRatio = 0) {
     dir: fighter.facing,
     radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1) * (style === "snowball" ? 1 + clampedRatio * 0.2 : ((isArcProjectile || style === "playing_card") ? 1 + clampedRatio * 0.6 : 1)),
     damage: style === "snowball" ? 1 : ((isArcProjectile || style === "playing_card") ? 1 + Math.round(clampedRatio) : 1),
-    knockVx: (baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1),
-    chillDuration: fighter.def.chillOnHit || 0,
+    knockVx: (baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1) * (alienEffect?.knockbackMultiplier || 1),
+    chillDuration: alienEffect?.chillDuration || fighter.def.chillOnHit || 0,
+    alienEffectId: alienEffect?.id || null,
+    alienSlowDuration: alienEffect?.slowDuration || 0,
+    alienMindControlDuration: alienEffect?.mindControlDuration || 0,
     pullOnHit: !!fighter.def.pullOnHit || style === "crescent",
     pullSpeed: fighter.def.pullSpeed || (style === "crescent" ? 150 : 0),
     pullSpeed: fighter.def.pullSpeed || 0,
@@ -3333,12 +3346,20 @@ function update(dt) {
             if (tearShield) { spawnParticles(pl.x, pl.y, 5, "#79caff"); pl.life = 0; continue; }
             if (target.teddyGuardTimer > 0) { spawnParticles(pl.x, pl.y, 7, "#c58a55"); pl.life = 0; continue; }
             const impactKnockback = (pl.knockVx || 380) * (pl.impactBurstRadius > 0 ? 1.18 : 1);
+            const alienEffectCanApply = pl.style === "alien_laser" && target.invincibleTimer <= 0 && target.starTimer <= 0 && target.teddyGuardTimer <= 0;
             const owner = fighters.find((f) => f.id === pl.ownerId);
             const pullTargetX = pl.pullOnHit && owner ? owner.x + owner.w / 2 : null;
             hitFighter(target, pullTargetX ?? pl.x, impactKnockback, pl.chillDuration || 0, pl.damage || 1, pl.pullOnHit ? (pl.pullSpeed || 420) : 0);
             // finishMatch() clears attack arrays; do not append follow-up effects
             // or continue iterating the old projectile list after a KO.
             if (screenMode !== "battle") return;
+            if (alienEffectCanApply) {
+              if (pl.alienEffectId === "slow") target.slowTimer = Math.max(target.slowTimer || 0, pl.alienSlowDuration || 1.15);
+              if (pl.alienEffectId === "control") target.mindControlTimer = Math.max(target.mindControlTimer || 0, pl.alienMindControlDuration || 0.7);
+              const effectLabel = pl.alienEffectId === "impact" ? "🔴 IMPACT!" : pl.alienEffectId === "chill" ? "🔵 CHILL!" : pl.alienEffectId === "slow" ? "🟢 SLOW!" : "🟣 CONTROL!";
+              spawnPopup(target.x + target.w / 2, target.y - 26, effectLabel, pl.color);
+              spawnParticles(pl.x, pl.y, 12, pl.color);
+            }
             if (pl.impactBurstRadius > 0 || pl.slimePoolDuration > 0) {
               spawnProjectileImpact(pl, pl.x, pl.y, target.id);
             }
@@ -4319,16 +4340,16 @@ function drawPulsesAndParticles() {
       ctx.rotate(angle);
       const r = pl.radius;
       const tailLen = r * 12;
-      ctx.shadowColor = "#7dff5a";
+      ctx.shadowColor = pl.color || "#7dff5a";
       ctx.shadowBlur = 12;
-      ctx.strokeStyle = "rgba(125,255,90,0.35)";
+      ctx.strokeStyle = pl.color || "#7dff5a";
       ctx.lineWidth = r * 2.8;
       ctx.beginPath();
       ctx.moveTo(-tailLen, 0);
       ctx.lineTo(r * 1.5, 0);
       ctx.stroke();
       ctx.shadowBlur = 4;
-      ctx.strokeStyle = "#7dff5a";
+      ctx.strokeStyle = pl.color || "#7dff5a";
       ctx.lineWidth = r * 1.15;
       ctx.beginPath();
       ctx.moveTo(-tailLen * 0.75, 0);
