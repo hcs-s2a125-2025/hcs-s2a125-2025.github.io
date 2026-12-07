@@ -4205,6 +4205,7 @@ function drawFighters() {
 
     const chargeScale = f.mindChargeTimer > 0 ? 1 + (1 - f.mindChargeTimer / (f.mindChargeMax || 0.45)) * 0.35 : 1;
     ctx.scale(f.squashX * chargeScale, f.squashY * chargeScale);
+    if (f.rollAttackTimer > 0) ctx.rotate(f.rollAngle);
     ctx.font = '34px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
