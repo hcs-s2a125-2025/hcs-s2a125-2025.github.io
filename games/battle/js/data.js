@@ -731,6 +731,7 @@ const CHARACTER_DEFS = {
     maxPulseRangeLife: 0.72,
     pulseCooldown: 1.25,
     projectileStyle: "alien_laser",
+    noPulseCharge: true,
     projectileColorOverride: "#7dff5a",
     baseKnockVx: 360,
     invincibleDuration: 1.05,
