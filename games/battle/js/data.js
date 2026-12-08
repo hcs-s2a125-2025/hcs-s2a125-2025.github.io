@@ -43,9 +43,9 @@ const CHARACTER_DEFS = {
   "🤪": {
     emoji: "🤪",
     abilityName: "🦘 クレイジー・ジグザグ弾",
-    abilityDesc: "弾種：上下蛇行スプリング弾 ／ ジャンプ強化（最大射程：約230px）",
+    abilityDesc: "弾種：コイルが見える上下蛇行スプリング弾 ／ ジャンプ強化（最大射程：約230px）",
     specialName: "特殊：スプリング・メテオ落下",
-    specialDesc: "急降下＆着地衝撃波（半径82px・着地後CT 3.5s）",
+    specialDesc: "急降下中に着地点を表示。着地で半径82pxの衝撃波（着地後CT 3.5s）",
     specialType: "meteor_slam",
     specialCooldown: 3.5,
     slamShockwaveRadius: 82,
