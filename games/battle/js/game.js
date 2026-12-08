@@ -995,6 +995,7 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     attackLockTimer: 0,
     swordAttackTimer: 0,
     swordAttackAge: 0,
+    swordAttackFacing: 1,
     swordAttackHitIds: new Set(),
     counterTimer: 0,
     counterFlashTimer: 0,
@@ -1403,6 +1404,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
   if (fighter.def.projectileStyle === "sword_melee") {
     fighter.swordAttackTimer = 0.24;
     fighter.swordAttackAge = 0;
+    fighter.swordAttackFacing = fighter.facing;
     fighter.swordAttackHitIds = new Set();
     // 😈の攻撃時踏み込みと同じ速度方式を使い、踏み込みを強めにする。
     fighter.vx = fighter.facing * Math.max(Math.abs(fighter.vx), 360);
@@ -2911,9 +2913,10 @@ function stepFighter(f, input, dt, platforms) {
       const to = getSwordSlashPoint(progress);
       const attackerCenterX = f.x + f.w / 2;
       const attackerCenterY = f.y + f.h / 2;
-      const startX = attackerCenterX + f.facing * from.x;
+      const attackFacing = f.swordAttackFacing || f.facing;
+      const startX = attackerCenterX + attackFacing * from.x;
       const startY = attackerCenterY + from.y;
-      const endX = attackerCenterX + f.facing * to.x;
+      const endX = attackerCenterX + attackFacing * to.x;
       const endY = attackerCenterY + to.y;
       const targetX = opponent.x + opponent.w / 2;
       const targetY = opponent.y + opponent.h / 2;
@@ -4506,7 +4509,8 @@ function drawFighters() {
         const trailAlpha = fadeIn * fadeOut;
         // 斬撃を白い弧として描き、振り進行に合わせて先端から伸ばす。
         ctx.save();
-        ctx.scale(-1, 1);
+        // 攻撃開始時の向きを固定。移動で振り向いても斬撃の向きは変えない。
+        ctx.scale(-((f.swordAttackFacing || f.facing) / f.facing), 1);
         ctx.scale(1.75, 1.75);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
