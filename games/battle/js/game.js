@@ -4225,6 +4225,33 @@ function getSwordSlashPoint(progress) {
 
 function drawFighters() {
   for (const f of fighters) {
+    if (f.meteorSlamActive) {
+      const markerX = f.x + f.w / 2;
+      const markerY = GROUND_Y - 2;
+      const pulse = 1 + Math.sin(timeElapsed * 18) * 0.08;
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = "#c77dff";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(markerX, f.y + f.h);
+      ctx.lineTo(markerX, markerY - 9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.translate(markerX, markerY);
+      ctx.scale(pulse, 0.62);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 30, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-10, -2);
+      ctx.lineTo(0, -8);
+      ctx.lineTo(10, -2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (f.mindControlTimer > 0) {
       const cx = f.x + f.w / 2;
       const topY = f.y - 48;
@@ -5075,19 +5102,31 @@ function drawPulsesAndParticles() {
 
     } else if (pl.style === "zigzag_spring") {
       ctx.rotate(angle);
+      const r = pl.radius;
+      ctx.strokeStyle = "rgba(199,125,255,0.42)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.8, 0);
+      ctx.lineTo(-r * 1.15, -r * 0.55);
+      ctx.lineTo(-r * 0.55, r * 0.55);
+      ctx.lineTo(0, -r * 0.55);
+      ctx.lineTo(r * 0.55, r * 0.55);
+      ctx.lineTo(r * 1.15, -r * 0.55);
+      ctx.lineTo(r * 1.8, 0);
+      ctx.stroke();
       ctx.strokeStyle = pl.color;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.5;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
-      ctx.moveTo(-14, -7);
-      ctx.lineTo(-5, 7);
-      ctx.lineTo(4, -7);
-      ctx.lineTo(13, 0);
+      ctx.moveTo(-r * 1.35, -r * 0.55);
+      ctx.lineTo(-r * 0.45, r * 0.55);
+      ctx.lineTo(r * 0.45, -r * 0.55);
+      ctx.lineTo(r * 1.35, r * 0.15);
       ctx.stroke();
       ctx.fillStyle = "#ffd166";
       ctx.beginPath();
-      ctx.arc(13, 0, 5, 0, Math.PI * 2);
+      ctx.arc(r * 1.35, r * 0.15, r * 0.34, 0, Math.PI * 2);
       ctx.fill();
 
     } else if (pl.style === "dizzy_bubble") {
