@@ -1409,8 +1409,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
     fighter.swordAttackOffset = 0;
     fighter.swordAttackDelta = 0;
     fighter.swordAttackHitIds = new Set();
-    fighter.attackLockTimer = 0.24;
-    fighter.vx = 0;
+    // 剣攻撃中も移動を止めず、攻撃後の不自然な硬直をなくす。
     fighter.squashX = 1.24;
     fighter.squashY = 0.78;
     spawnParticles(fighter.x + fighter.w / 2 + fighter.facing * 20, fighter.y + fighter.h / 2, 8, "#d9e2ec");
@@ -2696,7 +2695,6 @@ function stepFighter(f, input, dt, platforms) {
   }
 
   if (f.attackLockTimer > 0) { input.left = false; input.right = false; input.jumpPressed = false; f.vx *= 0.78; }
-  if (f.swordAttackTimer > 0) { input.left = false; input.right = false; input.jumpPressed = false; f.vx = 0; }
   // 攻撃チャージ＆オートチャージ連射＆フルオート攻撃アシスト
   // 涙フィールド内では通常攻撃を禁止し、溜め中の攻撃も解除する。
   if (silencedByCryField) {
@@ -4490,9 +4488,10 @@ function drawFighters() {
       } else if (f.swordAttackTimer > 0) {
         const swing = Math.min(1, f.swordAttackAge / 0.16);
         const trailFade = Math.sin(Math.min(1, f.swordAttackAge / 0.2) * Math.PI);
-        // Curved slash trail follows the sword's swing, with a bright edge
-        // so the direction and timing of the attack are easy to read.
+        // キャラクターの向き反転とは別に、斬撃だけ攻撃方向へ補正し1.75倍に拡大。
         ctx.save();
+        ctx.scale(-1, 1);
+        ctx.scale(1.75, 1.75);
         ctx.globalAlpha = 0.52 * trailFade;
         ctx.strokeStyle = "#b9f3ff";
         ctx.lineWidth = 15;
