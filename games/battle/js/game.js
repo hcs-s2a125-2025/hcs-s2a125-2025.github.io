@@ -4472,7 +4472,8 @@ function drawFighters() {
     ctx.textBaseline = "middle";
     if (f.emoji === "🤺") {
       ctx.save();
-      ctx.scale(f.facing, 1);
+      // 🤺 and 🗡️ glyphs face opposite to the game's facing value.
+      ctx.scale(-f.facing, 1);
       ctx.font = '38px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
