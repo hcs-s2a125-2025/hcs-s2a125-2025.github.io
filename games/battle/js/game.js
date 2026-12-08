@@ -2901,17 +2901,38 @@ function stepFighter(f, input, dt, platforms) {
     }
   }
 
-  if (f.swordAttackTimer > 0 && f.swordAttackAge >= 0.04 && f.swordAttackAge <= 0.17 && opponent && !f.swordAttackHitIds.has(opponent.id)) {
-    const fighterCenterX = f.x + f.w / 2;
-    const swordCenterX = fighterCenterX + f.facing * 36;
-    const opponentCenterX = opponent.x + opponent.w / 2;
-    const opponentCenterY = opponent.y + opponent.h / 2;
-    const forwardDistance = (opponentCenterX - fighterCenterX) * f.facing;
-    if (forwardDistance >= -8 && forwardDistance <= 104 && Math.abs(opponentCenterY - (f.y + f.h / 2)) <= 48) {
-      f.swordAttackHitIds.add(opponent.id);
-      hitFighter(opponent, f.x + f.w / 2, 340, 0, 1);
-      if (screenMode !== "battle") return;
-      spawnPopup(swordCenterX, f.y + f.h / 2 - 22, "⚔️ SLASH!", "#d9e2ec");
+  if (f.swordAttackTimer > 0 && opponent && !f.swordAttackHitIds.has(opponent.id)) {
+    const age = f.swordAttackAge;
+    const previousAge = Math.max(0, age - dt);
+    const previousProgress = Math.max(0, Math.min(1, (previousAge - 0.015) / 0.155));
+    const progress = Math.max(0, Math.min(1, (age - 0.015) / 0.155));
+    if (progress > 0.03 && age <= 0.18) {
+      const from = getSwordSlashPoint(previousProgress);
+      const to = getSwordSlashPoint(progress);
+      const attackerCenterX = f.x + f.w / 2;
+      const attackerCenterY = f.y + f.h / 2;
+      const startX = attackerCenterX + f.facing * from.x;
+      const startY = attackerCenterY + from.y;
+      const endX = attackerCenterX + f.facing * to.x;
+      const endY = attackerCenterY + to.y;
+      const targetX = opponent.x + opponent.w / 2;
+      const targetY = opponent.y + opponent.h / 2;
+      const dx = endX - startX;
+      const dy = endY - startY;
+      const lengthSq = dx * dx + dy * dy;
+      const projection = lengthSq > 0
+        ? Math.max(0, Math.min(1, ((targetX - startX) * dx + (targetY - startY) * dy) / lengthSq))
+        : 1;
+      const closestX = startX + dx * projection;
+      const closestY = startY + dy * projection;
+      const distance = Math.hypot(targetX - closestX, targetY - closestY);
+      // 攻撃判定は斬撃の先端がこのフレームに通った線分のみ。表示された軌跡の位置と一致させる。
+      if (distance <= 29) {
+        f.swordAttackHitIds.add(opponent.id);
+        hitFighter(opponent, endX, 340, 0, 1);
+        if (screenMode !== "battle") return;
+        spawnPopup(endX, endY - 22, "SLASH!", "#ffffff");
+      }
     }
   }
 
@@ -4118,6 +4139,15 @@ function getCharacterAuraColor(fighter) {
   return CHARACTER_AURA_COLORS[fighter.emoji] || fighter.def.projectileColorOverride || fighter.accentColor;
 }
 
+// 🤺の斬撃軌跡。描画と攻撃判定が同じ二次ベジェ曲線を参照する。
+function getSwordSlashPoint(progress) {
+  const t = Math.max(0, Math.min(1, progress));
+  const inv = 1 - t;
+  const x = inv * inv * 8 + 2 * inv * t * 39 + t * t * 70;
+  const y = inv * inv * 24 + 2 * inv * t * -36 + t * t * 12;
+  return { x: x * 1.75, y: y * 1.75 };
+}
+
 function drawFighters() {
   for (const f of fighters) {
     if (f.mindControlTimer > 0) {
@@ -4469,33 +4499,47 @@ function drawFighters() {
         ctx.globalAlpha = f.counterFlashTimer > 0 ? 1 : 0.95;
         if (f.counterFlashTimer > 0) ctx.fillText("✨", 32, -18);
       } else if (f.swordAttackTimer > 0) {
-        const swing = Math.min(1, f.swordAttackAge / 0.16);
-        const trailFade = Math.sin(Math.min(1, f.swordAttackAge / 0.2) * Math.PI);
-        // キャラクターの向き反転とは別に、斬撃だけ攻撃方向へ補正し1.75倍に拡大。
+        const age = f.swordAttackAge;
+        const progress = Math.max(0, Math.min(1, (age - 0.015) / 0.155));
+        const fadeIn = Math.min(1, age / 0.035);
+        const fadeOut = Math.max(0, Math.min(1, (0.24 - age) / 0.075));
+        const trailAlpha = fadeIn * fadeOut;
+        // 斬撃を白い弧として描き、振り進行に合わせて先端から伸ばす。
         ctx.save();
         ctx.scale(-1, 1);
         ctx.scale(1.75, 1.75);
-        ctx.globalAlpha = 0.52 * trailFade;
-        ctx.strokeStyle = "#b9f3ff";
-        ctx.lineWidth = 15;
         ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         ctx.beginPath();
-        ctx.moveTo(10, 22);
-        ctx.quadraticCurveTo(42, -30, 78, 18);
-        ctx.stroke();
-        ctx.globalAlpha = 0.9 * trailFade;
+        const samples = Math.max(2, Math.ceil(progress * 24));
+        const first = getSwordSlashPoint(0);
+        ctx.moveTo(first.x / 1.75, first.y / 1.75);
+        for (let i = 1; i <= samples; i++) {
+          const point = getSwordSlashPoint(i / samples * progress);
+          ctx.lineTo(point.x / 1.75, point.y / 1.75);
+        }
+        ctx.globalAlpha = 0.22 * trailAlpha;
         ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(13, 19);
-        ctx.quadraticCurveTo(43, -25, 75, 17);
+        ctx.lineWidth = 11;
+        ctx.shadowColor = "#ffffff";
+        ctx.shadowBlur = 14;
         ctx.stroke();
+        ctx.globalAlpha = 0.62 * trailAlpha;
+        ctx.lineWidth = 5.2;
+        ctx.shadowBlur = 7;
+        ctx.stroke();
+        ctx.globalAlpha = 0.98 * trailAlpha;
+        ctx.lineWidth = 2.1;
+        ctx.shadowBlur = 3;
+        ctx.stroke();
+        const tip = getSwordSlashPoint(progress);
+        ctx.globalAlpha = 0.9 * trailAlpha;
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(tip.x / 1.75, tip.y / 1.75, 2.3, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
-
-        // 剣の絵文字は描かず、斬撃の軌跡と光だけ表示する。
-        ctx.globalAlpha = 0.6 * trailFade;
-        ctx.font = '26px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-        ctx.fillText("✨", 48, -12);
       } else {
         // 待機中は剣を表示しない。
       }
