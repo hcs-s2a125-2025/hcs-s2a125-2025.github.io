@@ -1707,7 +1707,7 @@ function triggerSpecialAction(fighter) {
     const dy = anchor.y - cy;
     const distance = Math.max(1, Math.hypot(dx, dy));
     fighter.webSwingTarget = { x: anchor.x, y: anchor.y };
-    fighter.webSwingTimer = Math.min(0.55, Math.max(0.16, distance / 900));
+    fighter.webSwingTimer = Math.min(1.3, Math.max(0.16, distance / 900));
     fighter.vx = dx / distance * 900;
     fighter.vy = dy / distance * 900;
     fighter.webAnchor = null;
