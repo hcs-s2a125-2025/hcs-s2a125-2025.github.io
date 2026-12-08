@@ -1376,6 +1376,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
     fighter.rollAttackSpeed = 360 + charge * 620;
     fighter.rollAttackDirection = fighter.facing;
     fighter.rollAttackHitIds = new Set();
+    fighter.rollAttackPassiveUsed = false;
     fighter.vx = fighter.facing * fighter.rollAttackSpeed;
     spawnPopup(fighter.x + fighter.w / 2, fighter.y - 28, charge >= 0.95 ? "🎱 FULL ROLL!" : "🎱 ROLL!", "#e0e0e0");
     spawnParticles(fighter.x + fighter.w / 2, fighter.y + fighter.h / 2, 10 + Math.round(charge * 8), "#d9d9d9");
@@ -1669,6 +1670,7 @@ function triggerSpecialAction(fighter) {
   if (fighter.specialCooldown > 0 || isSpecialActive(fighter) || screenMode !== "battle") return;
 
   const type = fighter.def.specialType;
+  if (type === "passive") return;
   if (isInsideEnemyCryField(fighter) && !canUseSpecialInsideEnemyCryField(fighter)) return;
   const cx = fighter.x + fighter.w / 2;
   const cy = fighter.y + fighter.h / 2;
@@ -3574,10 +3576,18 @@ function update(dt) {
       if (f1.rollAttackTimer > 0 && !f1.rollAttackHitIds.has(f2.id)) {
         f1.rollAttackHitIds.add(f2.id);
         hitFighter(f2, f1.x + f1.w / 2, 560);
+        if (f1.def.projectileStyle === "eight_ball" && !f1.rollAttackPassiveUsed) {
+          f1.rollAttackTimer += f1.def.rollHitExtension || 0.12;
+          f1.rollAttackPassiveUsed = true;
+        }
         if (screenMode !== "battle") return;
       } else if (f2.rollAttackTimer > 0 && !f2.rollAttackHitIds.has(f1.id)) {
         f2.rollAttackHitIds.add(f1.id);
         hitFighter(f1, f2.x + f2.w / 2, 560);
+        if (f2.def.projectileStyle === "eight_ball" && !f2.rollAttackPassiveUsed) {
+          f2.rollAttackTimer += f2.def.rollHitExtension || 0.12;
+          f2.rollAttackPassiveUsed = true;
+        }
         if (screenMode !== "battle") return;
       } else if (f1.dashStrikeTimer > 0 && !f1.dashStrikeHitIds.has(f2.id)) {
         f1.dashStrikeHitIds.add(f2.id);
