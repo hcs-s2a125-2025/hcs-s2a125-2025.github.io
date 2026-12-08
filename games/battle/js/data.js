@@ -22,7 +22,7 @@ const CHARACTER_DEFS = {
     abilityName: "⭐ スター・ショット",
     abilityDesc: "通常攻撃：まっすぐ飛ぶ扱いやすい星弾。中距離まで安定して届く（最大射程：約300px）",
     specialName: "特殊：⭐ スター・キャノン",
-    specialDesc: "頭上に大きな星を出し、小さな星を相手へ0秒・0.25秒・1秒の間隔で3発発射（最後の発射後CT 5.0s）",
+    specialDesc: "頭上に大きな星を出し、小さな星を0秒・0.25秒・1秒の間隔で3発発射。3発目は少し大きく速く、色も変化（最後の発射後CT 5.0s）",
     specialType: "star_cannon",
     specialCooldown: 5.0,
     tripleRangeLife: 0.42,
