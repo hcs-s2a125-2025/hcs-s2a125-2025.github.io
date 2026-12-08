@@ -1168,6 +1168,7 @@ function isSpecialActive(f) {
     f.dashStrikeTimer > 0 ||
     f.meteorSlamActive ||
     f.mindChargeTimer > 0 ||
+    (f.starCannon && !f.starCannon.cooldownStarted) ||
     f.moonGravityTimer > 0
   );
 }
@@ -1732,8 +1733,8 @@ function triggerSpecialAction(fighter) {
   Sound.sfx("special");
 
   if (type === "star_cannon") {
-    fighter.specialCooldown = fighter.def.specialCooldown;
-    fighter.starCannon = { shotsFired: 0, shotTimer: 0, visualTimer: 0.48 };
+    fighter.specialCooldown = 0;
+    fighter.starCannon = { shotsFired: 0, elapsed: 0, visualTimer: 1.35, cooldownStarted: false };
     fighter.pulseTimer = 0.16;
     fighter.squashX = 1.18;
     fighter.squashY = 0.84;
@@ -2694,7 +2695,8 @@ function stepFighter(f, input, dt, platforms) {
   }
 
   if (f.candySpeedTimer > 0) f.candySpeedTimer = Math.max(0, f.candySpeedTimer - dt);
-  if (!isSpecialActive(f) && !f.warpBeacon && !f.atlasPin && !f.webAnchor && f.specialCooldown > 0) {
+  if (!isSpecialActive(f) && !f.warpBeacon && !f.atlasPin && !f.webAnchor &&
+      (!f.starCannon || f.starCannon.cooldownStarted) && f.specialCooldown > 0) {
     f.specialCooldown = Math.max(0, f.specialCooldown - dt * (f.gear.specialCooldownRate || 1));
   }
 
@@ -3015,43 +3017,47 @@ function updateStarCannon(fighter, dt) {
   const cannon = fighter.starCannon;
   if (!cannon) return;
 
+  cannon.elapsed += dt;
   cannon.visualTimer = Math.max(0, cannon.visualTimer - dt);
-  if (cannon.shotsFired < 3) {
-    cannon.shotTimer -= dt;
-    if (cannon.shotTimer <= 0) {
-      const target = fighters.find((other) => other.id !== fighter.id && other.hp > 0);
-      if (!target) {
-        fighter.starCannon = null;
-        return;
-      }
-      const startX = fighter.x + fighter.w / 2;
-      const startY = fighter.y - 24;
-      const targetX = target.x + target.w / 2;
-      const targetY = target.y + target.h / 2;
-      const angle = Math.atan2(targetY - startY, targetX - startX);
-      const speed = 590;
-      const color = "#ffd166";
-      pulses.push({
-        ownerId: fighter.id,
-        playerColor: fighter.accentColor,
-        style: "star_shuriken",
-        x: startX,
-        y: startY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        dir: Math.cos(angle) >= 0 ? 1 : -1,
-        radius: 13,
-        damage: 1,
-        knockVx: 330,
-        homingStrength: 3.4,
-        life: 0.9,
-        maxLife: 0.9,
-        age: 0,
-        color
-      });
-      cannon.shotsFired += 1;
-      cannon.shotTimer = 0.1;
-      spawnParticles(startX, startY, 5, color);
+  const shotTimes = [0, 0.25, 1.0];
+
+  while (cannon.shotsFired < shotTimes.length && cannon.elapsed >= shotTimes[cannon.shotsFired]) {
+    const target = fighters.find((other) => other.id !== fighter.id && other.hp > 0);
+    if (!target) {
+      fighter.starCannon = null;
+      return;
+    }
+    const startX = fighter.x + fighter.w / 2;
+    const startY = fighter.y - 24;
+    const targetX = target.x + target.w / 2;
+    const targetY = target.y + target.h / 2;
+    const angle = Math.atan2(targetY - startY, targetX - startX);
+    const speed = 430;
+    const color = "#ffd166";
+    pulses.push({
+      ownerId: fighter.id,
+      playerColor: fighter.accentColor,
+      style: "star_shuriken",
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      dir: Math.cos(angle) >= 0 ? 1 : -1,
+      radius: 13,
+      damage: 1,
+      knockVx: 330,
+      homingStrength: 0.65,
+      life: 1.2,
+      maxLife: 1.2,
+      age: 0,
+      color
+    });
+    cannon.shotsFired += 1;
+    spawnParticles(startX, startY, 5, color);
+
+    if (cannon.shotsFired === 3) {
+      cannon.cooldownStarted = true;
+      fighter.specialCooldown = fighter.def.specialCooldown;
     }
   }
 
