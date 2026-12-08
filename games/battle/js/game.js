@@ -760,7 +760,7 @@ function drawArenaForeground(targetCtx, stage, elapsed = 0) {
   // 床の厚みと消失点を見せる。足元の当たり判定や床の座標は変更しない。
   const floorTop = stage.platforms.find((p) => p.type === "floor");
   if (!floorTop) return;
-  const y = floorTop.y + floorTop.h;
+  const y = floorTop.y;
   const face = targetCtx.createLinearGradient(0, y, 0, VIEW_HEIGHT);
   face.addColorStop(0, "rgba(7,11,17,0.12)");
   face.addColorStop(1, "rgba(3,6,10,0.78)");
@@ -826,6 +826,7 @@ function drawStagePreview(miniCanvas, stage) {
       mctx.fillRect(p.x + 3, p.y + 2, Math.max(0,p.w - 6), 3);
     }
   }
+  drawArenaForeground(mctx, stage, 0);
   mctx.restore();
 }
 
