@@ -1418,10 +1418,10 @@ function triggerPulse(fighter, chargeRatio = 0) {
   if (style === "web_needle") {
     pulses.push({
       ownerId: fighter.id, playerColor: fighter.accentColor, style,
-      x: cx + fighter.facing * 24, y: cy,
-      vx: fighter.facing * 650, vy: 0, dir: fighter.facing,
+      x: cx + fighter.facing * 24, y: cy - 4,
+      vx: fighter.facing * 560, vy: -390, gravity: 900, dir: fighter.facing,
       radius: 9, damage: 1, knockVx: 300,
-      life: 1.2, maxLife: 1.2, age: 0, color: "#d9e2ec"
+      life: 2.4, maxLife: 2.4, age: 0, color: "#d9e2ec"
     });
     spawnParticles(cx + fighter.facing * 24, cy, 4, "#d9e2ec");
     return;
@@ -3288,17 +3288,19 @@ function update(dt) {
             spawnParticles(pl.x, pl.y, 5, pl.color);
           } else {
             if (pl.style === "web_needle") {
-              const owner = fighters.find((f) => f.id === pl.ownerId);
-              pl.anchored = true;
-              pl.vx = 0;
-              pl.vy = 0;
-              pl.life = 2.8;
-              pl.maxLife = 2.8;
-              if (owner) owner.webAnchor = { x: pl.x, y: pl.y, life: pl.life };
-              spawnParticles(pl.x, pl.y, 8, "#d9e2ec");
-              spawnPopup(pl.x, pl.y - 20, "🧵 ANCHOR", "#d9e2ec");
-              updateHud();
-            } else if (pl.style === "joker_card" && !pl.isSubCard) {
+          const owner = fighters.find((f) => f.id === pl.ownerId);
+          pl.anchored = true;
+          pl.vx = 0;
+          pl.vy = 0;
+          pl.gravity = 0;
+          pl.life = 2.8;
+          pl.maxLife = 2.8;
+          if (owner) owner.webAnchor = { x: pl.x, y: pl.y, life: pl.life };
+          spawnParticles(pl.x, pl.y, 8, "#d9e2ec");
+          spawnPopup(pl.x, pl.y - 20, "🧵 ANCHOR", "#d9e2ec");
+          updateHud();
+        }
+            else if (pl.style === "joker_card" && !pl.isSubCard) {
               triggerJokerBurst(pl.ownerId, pl.playerColor, pl.x, pl.y, pl.dir);
             } else if (pl.style === "poop_bomb") {
               shockwaves.push({
@@ -3331,6 +3333,31 @@ function update(dt) {
         continue;
       }
 
+      if (pl.style === "web_needle" && !pl.anchored && pl.vy >= 0) {
+        for (const platform of stage.platforms) {
+          if (platform.type === "wall") continue;
+          if (pl.x >= platform.x && pl.x <= platform.x + platform.w &&
+              pl.y + pl.radius >= platform.y && pl.y - pl.radius <= platform.y + 12) {
+            pl.y = platform.y - pl.radius;
+            if (pl.style === "web_needle") {
+          const owner = fighters.find((f) => f.id === pl.ownerId);
+          pl.anchored = true;
+          pl.vx = 0;
+          pl.vy = 0;
+          pl.gravity = 0;
+          pl.life = 2.8;
+          pl.maxLife = 2.8;
+          if (owner) owner.webAnchor = { x: pl.x, y: pl.y, life: pl.life };
+          spawnParticles(pl.x, pl.y, 8, "#d9e2ec");
+          spawnPopup(pl.x, pl.y - 20, "🧵 ANCHOR", "#d9e2ec");
+          updateHud();
+        }
+            break;
+          }
+        }
+        if (pl.anchored) continue;
+      }
+
       if ((pl.style === "bounce_ball" || pl.style === "playing_card") && pl.vy > 0) {
         for (const p of stage.platforms) {
           if (p.type === "wall") continue;
@@ -3344,6 +3371,23 @@ function update(dt) {
       }
 
       if (pl.vy > 0 && pl.y >= GROUND_Y) {
+        if (pl.style === "web_needle") {
+          pl.y = GROUND_Y - pl.radius;
+          if (pl.style === "web_needle") {
+          const owner = fighters.find((f) => f.id === pl.ownerId);
+          pl.anchored = true;
+          pl.vx = 0;
+          pl.vy = 0;
+          pl.gravity = 0;
+          pl.life = 2.8;
+          pl.maxLife = 2.8;
+          if (owner) owner.webAnchor = { x: pl.x, y: pl.y, life: pl.life };
+          spawnParticles(pl.x, pl.y, 8, "#d9e2ec");
+          spawnPopup(pl.x, pl.y - 20, "🧵 ANCHOR", "#d9e2ec");
+          updateHud();
+        }
+          continue;
+        }
         if (pl.style === "jack_box") {
           pl.landed = true; pl.vx = 0; pl.vy = 0; pl.openTimer = 0.48;
           spawnParticles(pl.x, GROUND_Y - 4, 8, "#c77dff");
@@ -3403,6 +3447,25 @@ function update(dt) {
         continue;
       }
       pl.life -= dt;
+      if (pl.style === "web_needle" && !pl.anchored &&
+          (pl.x < 0 || pl.x > VIEW_WIDTH || pl.y < 0 || pl.y > GROUND_Y)) {
+        pl.x = Math.max(8, Math.min(VIEW_WIDTH - 8, pl.x));
+        pl.y = Math.max(8, Math.min(GROUND_Y - pl.radius, pl.y));
+        if (pl.style === "web_needle") {
+          const owner = fighters.find((f) => f.id === pl.ownerId);
+          pl.anchored = true;
+          pl.vx = 0;
+          pl.vy = 0;
+          pl.gravity = 0;
+          pl.life = 2.8;
+          pl.maxLife = 2.8;
+          if (owner) owner.webAnchor = { x: pl.x, y: pl.y, life: pl.life };
+          spawnParticles(pl.x, pl.y, 8, "#d9e2ec");
+          spawnPopup(pl.x, pl.y - 20, "🧵 ANCHOR", "#d9e2ec");
+          updateHud();
+        }
+        continue;
+      }
       if (pl.life <= 0 || pl.x < -60 || pl.x > VIEW_WIDTH + 60) {
         pulses.splice(i, 1);
         continue;
