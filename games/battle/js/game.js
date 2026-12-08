@@ -1407,7 +1407,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
     fighter.swordAttackFacing = fighter.facing;
     fighter.swordAttackHitIds = new Set();
     // 😈の攻撃時踏み込みと同じ速度方式を使い、踏み込みを強めにする。
-    fighter.vx = fighter.facing * Math.max(Math.abs(fighter.vx), 360);
+    fighter.vx = fighter.facing * Math.max(Math.abs(fighter.vx), 500);
     fighter.squashX = 1.24;
     fighter.squashY = 0.78;
     spawnParticles(fighter.x + fighter.w / 2 + fighter.facing * 20, fighter.y + fighter.h / 2, 8, "#d9e2ec");
