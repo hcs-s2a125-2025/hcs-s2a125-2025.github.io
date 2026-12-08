@@ -1234,7 +1234,14 @@ function updateHud() {
     const label = (opt.autoFire ? "🔄" : "") + (opt.autoAim ? "🎯" : "") + (opt.fullAuto ? "⚡" : "");
     return `<span class="assist-pill" title="アシスト有効">${label}</span>`;
   };
-  const hearts = (f) => `<span class="hp-hearts">${"♥".repeat(Math.max(0, f.hp))}${"♡".repeat(Math.max(0, f.maxHp - f.hp))}</span>`;
+  const hearts = (f) => {
+    const hpUnits = Math.max(0, Math.round(f.hp * 2));
+    const maxUnits = Math.max(0, Math.round(f.maxHp * 2));
+    const full = Math.floor(hpUnits / 2);
+    const half = hpUnits % 2;
+    const empty = Math.floor(Math.max(0, maxUnits - hpUnits) / 2);
+    return `<span class="hp-hearts">${"♥".repeat(full)}${half ? "💔" : ""}${"♡".repeat(empty)}</span>`;
+  };
   const wins = (n) => (n > 0 ? `<span class="wins">🏆${n}</span>` : "");
   p1Hud.innerHTML = `1P ${f1.emoji}${f1.gearEmoji || ""}${statusIcons(f1)} ${hearts(f1)} ${formatSpBadge(f1, "Q")} ${assistBadge("p1")} ${wins(scores.p1)}`;
   p2Hud.innerHTML = `${wins(scores.p2)} ${assistBadge("p2")} 2P ${f2.emoji}${f2.gearEmoji || ""}${statusIcons(f2)} ${hearts(f2)} ${formatSpBadge(f2, "左Click")}`;
@@ -2545,8 +2552,8 @@ function stepFighter(f, input, dt, platforms) {
     f.swordAttackAge = Math.min(0.24, f.swordAttackAge + dt);
     const previousOffset = f.swordAttackOffset || 0;
     const age = f.swordAttackAge;
-    const desiredOffset = age <= 0.10 ? 28 * (age / 0.10) : 28 * Math.max(0, 1 - (age - 0.10) / 0.14);
-    f.swordAttackOffset = f.swordAttackTimer > 0 ? desiredOffset : 0;
+    const desiredOffset = 56 * Math.min(1, age / 0.12);
+    f.swordAttackOffset = desiredOffset;
     f.swordAttackDelta = f.swordAttackOffset - previousOffset;
   }
   if (f.rollAttackTimer > 0) {
@@ -2909,10 +2916,12 @@ function stepFighter(f, input, dt, platforms) {
   }
 
   if (f.swordAttackTimer > 0 && f.swordAttackAge >= 0.04 && f.swordAttackAge <= 0.17 && opponent && !f.swordAttackHitIds.has(opponent.id)) {
-    const swordCenterX = f.x + f.w / 2 + f.facing * 12;
+    const fighterCenterX = f.x + f.w / 2;
+    const swordCenterX = fighterCenterX + f.facing * 36;
     const opponentCenterX = opponent.x + opponent.w / 2;
     const opponentCenterY = opponent.y + opponent.h / 2;
-    if (Math.abs(opponentCenterX - swordCenterX) <= 24 && Math.abs(opponentCenterY - (f.y + f.h / 2)) <= 34) {
+    const forwardDistance = (opponentCenterX - fighterCenterX) * f.facing;
+    if (forwardDistance >= -8 && forwardDistance <= 104 && Math.abs(opponentCenterY - (f.y + f.h / 2)) <= 48) {
       f.swordAttackHitIds.add(opponent.id);
       hitFighter(opponent, f.x + f.w / 2, 340, 0, 1);
       if (screenMode !== "battle") return;
@@ -4461,45 +4470,42 @@ function drawFighters() {
     ctx.font = '34px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(f.emoji, 0, 0);
-
     if (f.emoji === "🤺") {
       ctx.save();
       ctx.scale(f.facing, 1);
-      ctx.strokeStyle = "#d9e2ec";
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      ctx.font = '38px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       if (f.counterTimer > 0 || f.counterFlashTimer > 0) {
-        ctx.globalAlpha = f.counterFlashTimer > 0 ? 1 : 0.9;
-        ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(20, 12); ctx.lineTo(26, -34); ctx.stroke();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(22, 5); ctx.lineTo(28, -30); ctx.stroke();
-        ctx.strokeStyle = "#d9e2ec"; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(12, -4); ctx.lineTo(31, -1); ctx.stroke();
-        ctx.strokeStyle = "rgba(217,226,236,0.5)"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(22, -8, 30, -1.2, 1.2); ctx.stroke();
-      } else if (f.swordAttackTimer > 0) {
-        const attackAngle = -0.75 + Math.min(1, f.swordAttackAge / 0.18) * 1.45;
-        ctx.translate(14, 2);
-        ctx.rotate(attackAngle);
-        ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(42, 0); ctx.stroke();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(8, -1); ctx.lineTo(40, -1); ctx.stroke();
-        ctx.strokeStyle = "#d9e2ec"; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(4, -7); ctx.lineTo(4, 7); ctx.stroke();
+        ctx.globalAlpha = f.counterFlashTimer > 0 ? 1 : 0.95;
+        ctx.save();
+        ctx.translate(22, -8);
+        ctx.rotate(-0.55);
+        ctx.fillText("🗡️", 0, 0);
         ctx.restore();
-        ctx.save(); ctx.scale(f.facing, 1);
-        ctx.globalAlpha = 0.65;
-        ctx.strokeStyle = "#d9e2ec"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(20, 0, 35, -0.85, 0.8); ctx.stroke();
+        if (f.counterFlashTimer > 0) ctx.fillText("✨", 32, -18);
+      } else if (f.swordAttackTimer > 0) {
+        const swing = Math.min(1, f.swordAttackAge / 0.16);
+        ctx.save();
+        ctx.translate(18, 2);
+        ctx.rotate(-0.95 + swing * 1.65);
+        ctx.fillText("🗡️", 22, 0);
+        ctx.restore();
+        ctx.globalAlpha = 0.6;
+        ctx.font = '26px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        ctx.fillText("✨", 48, -12);
       } else {
-        ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.moveTo(12, 12); ctx.lineTo(42, -20); ctx.stroke();
-        ctx.lineWidth = 5.5;
-        ctx.beginPath(); ctx.moveTo(18, -2); ctx.lineTo(30, 8); ctx.stroke();
+        ctx.save();
+        ctx.translate(20, -2);
+        ctx.rotate(-0.55);
+        ctx.fillText("🗡️", 0, 0);
+        ctx.restore();
       }
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.scale(f.facing, 1);
+      ctx.fillText(f.emoji, 0, 0);
       ctx.restore();
     }
 
