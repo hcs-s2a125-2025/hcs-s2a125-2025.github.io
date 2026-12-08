@@ -4888,17 +4888,41 @@ function drawPulsesAndParticles() {
   for (const pl of pulses) {
     if (!window.BattleEffects?.isReady && pl.trail && pl.trail.length > 1) {
       ctx.save();
-      ctx.globalAlpha = 0.24;
-      ctx.strokeStyle = pl.color || "#ffffff";
-      ctx.lineWidth = Math.max(1.5, Math.min(5, pl.radius * 0.32));
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(pl.trail[0].x, pl.trail[0].y);
-      for (let j = 1; j < pl.trail.length; j++) {
-        ctx.lineTo(pl.trail[j].x, pl.trail[j].y);
+      if (pl.style === "zigzag_spring") {
+        // スプリング弾専用の風切り残像。軌道をなぞる細い二重リボン。
+        const trail = pl.trail;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (let j = 1; j < trail.length; j++) {
+          const t = j / (trail.length - 1);
+          const alpha = 0.06 + t * 0.24;
+          const width = 1.2 + t * Math.min(5, pl.radius * 0.3);
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = t > 0.65 ? "#e9c9ff" : "#9c62e8";
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(trail[j - 1].x, trail[j - 1].y);
+          ctx.lineTo(trail[j].x, trail[j].y);
+          ctx.stroke();
+          ctx.globalAlpha = alpha * 0.48;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = Math.max(1, width * 0.32);
+          ctx.beginPath();
+          ctx.moveTo(trail[j - 1].x, trail[j - 1].y - 2);
+          ctx.lineTo(trail[j].x, trail[j].y - 2);
+          ctx.stroke();
+        }
+      } else {
+        ctx.globalAlpha = 0.24;
+        ctx.strokeStyle = pl.color || "#ffffff";
+        ctx.lineWidth = Math.max(1.5, Math.min(5, pl.radius * 0.32));
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(pl.trail[0].x, pl.trail[0].y);
+        for (let j = 1; j < pl.trail.length; j++) ctx.lineTo(pl.trail[j].x, pl.trail[j].y);
+        ctx.stroke();
       }
-      ctx.stroke();
       ctx.restore();
     }
     const lifeRatio = Math.max(0, pl.life / pl.maxLife);
@@ -5123,55 +5147,62 @@ function drawPulsesAndParticles() {
       ctx.stroke();
 
     } else if (pl.style === "zigzag_spring") {
-      ctx.rotate(angle + (pl.age || 0) * 8);
       const r = pl.radius;
-      // 外側の残像と発光コアで、飛んでいるスプリング弾を読み取りやすくする。
-      ctx.shadowColor = "rgba(199,125,255,0.8)";
-      ctx.shadowBlur = 13;
-      ctx.strokeStyle = "rgba(199,125,255,0.3)";
-      ctx.lineWidth = 2.5;
+      const spin = (pl.age || 0) * 9;
+      ctx.rotate(angle + spin);
+      // 風槍のような細長い回転シルエットと短い残像。
+      const tail = ctx.createLinearGradient(-r * 2.7, 0, r * 1.2, 0);
+      tail.addColorStop(0, "rgba(156,98,232,0)");
+      tail.addColorStop(0.55, "rgba(156,98,232,0.2)");
+      tail.addColorStop(1, "rgba(233,201,255,0.7)");
+      ctx.fillStyle = tail;
       ctx.beginPath();
-      ctx.ellipse(-r * 0.35, 0, r * 1.55, r * 0.88, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      // 回転するコイルを連続した螺旋状に描く。
-      ctx.strokeStyle = pl.color || "#c77dff";
-      ctx.lineWidth = Math.max(2.4, r * 0.18);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      for (let k = 0; k <= 18; k++) {
-        const t = k / 18;
-        const x = -r * 1.45 + t * r * 2.55;
-        const y = Math.sin(t * Math.PI * 6) * r * 0.72;
-        if (k === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      ctx.moveTo(-r * 2.7, -r * 0.34);
+      ctx.quadraticCurveTo(-r * 0.8, -r * 0.1, r * 1.15, -r * 0.18);
+      ctx.lineTo(r * 1.15, r * 0.18);
+      ctx.quadraticCurveTo(-r * 0.8, r * 0.1, -r * 2.7, r * 0.34);
+      ctx.closePath();
+      ctx.fill();
+
+      // 回転コイルを立体感のある楕円リングで表現。
+      ctx.shadowColor = "rgba(199,125,255,0.7)";
+      ctx.shadowBlur = 8;
+      for (let k = 0; k < 4; k++) {
+        const t = k / 3;
+        const x = -r * 0.95 + t * r * 1.8;
+        ctx.strokeStyle = k % 2 ? "#e9c9ff" : "#9c62e8";
+        ctx.lineWidth = Math.max(2, r * 0.13);
+        ctx.beginPath();
+        ctx.ellipse(x, Math.sin(spin + k * 1.2) * r * 0.12, r * 0.3, r * 0.68, spin * 0.12 + k * 0.12, 0, Math.PI * 2);
+        ctx.stroke();
       }
-      ctx.stroke();
-      // 中央の圧縮エネルギー球。
-      const core = ctx.createRadialGradient(-r * 0.1, -r * 0.15, 1, 0, 0, r * 0.82);
+      ctx.shadowBlur = 0;
+
+      // 中心の明るい芯。
+      const core = ctx.createRadialGradient(-r * 0.18, -r * 0.2, 1, 0, 0, r * 0.62);
       core.addColorStop(0, "#ffffff");
-      core.addColorStop(0.32, "#f1c8ff");
+      core.addColorStop(0.38, "#f1c8ff");
       core.addColorStop(1, "#8b45d6");
       ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, r * 0.58, r * 0.72, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      // 先端の金色キャップと小さなスパーク。
+
+      // 先端の金色スプリングノーズと後方の風切り線。
       ctx.fillStyle = "#ffd166";
       ctx.beginPath();
-      ctx.arc(r * 1.35, Math.sin((pl.age || 0) * 8) * r * 0.18, r * 0.28, 0, Math.PI * 2);
+      ctx.moveTo(r * 1.25, 0);
+      ctx.lineTo(r * 0.85, -r * 0.25);
+      ctx.lineTo(r * 0.85, r * 0.25);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,209,102,0.9)";
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = "rgba(255,255,255,0.8)";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(-r * 1.65, -r * 0.85);
-      ctx.lineTo(-r * 1.95, -r * 1.2);
-      ctx.moveTo(-r * 1.75, r * 0.7);
-      ctx.lineTo(-r * 2.05, r * 1.0);
+      ctx.moveTo(-r * 1.35, -r * 0.8);
+      ctx.lineTo(-r * 1.85, -r * 1.05);
+      ctx.moveTo(-r * 1.45, r * 0.65);
+      ctx.lineTo(-r * 1.95, r * 0.9);
       ctx.stroke();
 
     } else if (pl.style === "dizzy_bubble") {
