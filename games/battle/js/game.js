@@ -1719,7 +1719,6 @@ function triggerSpecialAction(fighter) {
     fighter.squashY = 1.28;
     spawnPopup(cx, cy - 30, "🧵 SWING!", "#d9e2ec");
     spawnParticles(cx, cy, 14, "#d9e2ec");
-    Sound.sfx("special");
   } else if (type === "bank_shot") {
     fighter.specialCooldown = fighter.def.specialCooldown;
     pulses.push({ ownerId: fighter.id, playerColor: fighter.accentColor, style: "bank_shot_ball",
