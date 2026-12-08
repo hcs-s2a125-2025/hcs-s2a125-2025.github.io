@@ -4642,65 +4642,57 @@ function drawFighters() {
       } else if (f.swordAttackTimer > 0) {
         const age = f.swordAttackAge;
         const rawProgress = Math.max(0, Math.min(1, (age - 0.015) / 0.155));
-        const fadeIn = Math.min(1, age / 0.035);
+        const fadeIn = Math.min(1, age / 0.025);
         const fadeOut = Math.max(0, Math.min(1, (0.24 - age) / 0.075));
         const trailAlpha = fadeIn * fadeOut;
-        // 円弧の太刀筋。中盤は剣の腹で払うように幅を持たせ、先端・終端は細く絞る。
         ctx.save();
-        // 攻撃開始時の向きを固定。移動で振り向いても斬撃の向きは変えない。
+        // 攻撃開始時の向きを固定。残像は刀身の移動軌道をなぞる。
         ctx.scale(-((f.swordAttackFacing || f.facing) / f.facing), 1);
         ctx.scale(1.75, 1.75);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        const samples = Math.max(2, Math.ceil(rawProgress * 32));
+        const samples = Math.max(3, Math.ceil(rawProgress * 42));
         const points = [];
         for (let i = 0; i <= samples; i++) {
           const u = i / samples * rawProgress;
           const point = getSwordSlashPoint(u);
           points.push({ x: point.x / 1.75, y: point.y / 1.75, u });
         }
-        const left = [];
-        const right = [];
-        for (let i = 0; i < points.length; i++) {
-          const prev = points[Math.max(0, i - 1)];
-          const next = points[Math.min(points.length - 1, i + 1)];
-          const dx = next.x - prev.x;
-          const dy = next.y - prev.y;
-          const len = Math.hypot(dx, dy) || 1;
-          const nx = -dy / len;
-          const ny = dx / len;
-          const width = 0.9 + 2.6 * Math.pow(Math.sin(Math.PI * points[i].u), 0.75);
-          left.push({ x: points[i].x + nx * width, y: points[i].y + ny * width });
-          right.push({ x: points[i].x - nx * width, y: points[i].y - ny * width });
-        }
         if (points.length > 1) {
-          ctx.beginPath();
-          ctx.moveTo(left[0].x, left[0].y);
-          for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
-          for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
-          ctx.closePath();
-          const bladeGradient = ctx.createLinearGradient(18, -42, 110, 42);
-          bladeGradient.addColorStop(0, "#c8f7ff");
-          bladeGradient.addColorStop(0.48, "#ffffff");
-          bladeGradient.addColorStop(1, "#dbeafe");
-          ctx.globalAlpha = 0.28 * trailAlpha;
-          ctx.fillStyle = "#ffffff";
-          ctx.shadowColor = "#d9f6ff";
-          ctx.shadowBlur = 18;
-          ctx.fill();
-          ctx.globalAlpha = 0.9 * trailAlpha;
-          ctx.fillStyle = bladeGradient;
-          ctx.shadowBlur = 5;
-          ctx.fill();
-          // 刃の芯を細く残し、太い斬撃の中に切れ味を出す。
-          ctx.globalAlpha = 0.95 * trailAlpha;
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 1.4;
-          ctx.shadowBlur = 3;
-          ctx.beginPath();
-          ctx.moveTo(points[0].x, points[0].y);
-          for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
-          ctx.stroke();
+          // 武器の軌跡を、幅のある残像・色付きの刀光・白い刃芯の三層で描く。
+          // 各区間を個別に描いて、斬り始め側から自然に薄くなる残像を作る。
+          const drawTrailLayer = (width, color, alpha, blur, offset = 0) => {
+            ctx.strokeStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = blur;
+            for (let i = 1; i < points.length; i++) {
+              const a = points[i - 1];
+              const b = points[i];
+              const mid = (a.u + b.u) * 0.5;
+              const prev = points[Math.max(0, i - 2)];
+              const next = points[Math.min(points.length - 1, i + 1)];
+              const dx = next.x - prev.x;
+              const dy = next.y - prev.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const nx = -dy / len;
+              const ny = dx / len;
+              const taper = Math.pow(Math.max(0, Math.sin(Math.PI * mid)), 0.72);
+              const progressFade = 0.18 + 0.82 * Math.pow(i / (points.length - 1), 1.35);
+              ctx.globalAlpha = alpha * trailAlpha * progressFade;
+              ctx.lineWidth = Math.max(0.45, width * taper);
+              ctx.beginPath();
+              ctx.moveTo(a.x + nx * offset, a.y + ny * offset);
+              ctx.lineTo(b.x + nx * offset, b.y + ny * offset);
+              ctx.stroke();
+            }
+          };
+          drawTrailLayer(19, "#d8f8ff", 0.34, 16);
+          drawTrailLayer(11, "#68dfff", 0.68, 9);
+          drawTrailLayer(5.2, "#f5fdff", 0.94, 4);
+          drawTrailLayer(2, "#ffffff", 0.98, 1.5);
+          // 薄い平行残像を少しだけ残し、刀が高速で振られた印象を強める。
+          drawTrailLayer(5.5, "#8eeaff", 0.16, 5, -3.2);
+          drawTrailLayer(3.5, "#c4f5ff", 0.11, 3, 4.4);
         }
         ctx.restore();
       } else {
