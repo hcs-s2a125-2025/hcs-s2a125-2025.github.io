@@ -995,8 +995,6 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     attackLockTimer: 0,
     swordAttackTimer: 0,
     swordAttackAge: 0,
-    swordAttackOffset: 0,
-    swordAttackDelta: 0,
     swordAttackHitIds: new Set(),
     counterTimer: 0,
     counterFlashTimer: 0,
@@ -1102,8 +1100,7 @@ function finishMatch(winner, reason) {
     f.webSwingTarget = null;
     f.counterTimer = 0;
     f.swordAttackTimer = 0;
-    f.swordAttackOffset = 0;
-    f.swordAttackDelta = 0;
+
   }
   triggerScreenShake(0.38, 12);
   if (winner) {
@@ -1406,10 +1403,9 @@ function triggerPulse(fighter, chargeRatio = 0) {
   if (fighter.def.projectileStyle === "sword_melee") {
     fighter.swordAttackTimer = 0.24;
     fighter.swordAttackAge = 0;
-    fighter.swordAttackOffset = 0;
-    fighter.swordAttackDelta = 0;
     fighter.swordAttackHitIds = new Set();
-    // 剣攻撃中も移動を止めず、攻撃後の不自然な硬直をなくす。
+    // 😈の攻撃時踏み込みと同じ速度方式を使い、踏み込みを強めにする。
+    fighter.vx = fighter.facing * Math.max(Math.abs(fighter.vx), 360);
     fighter.squashX = 1.24;
     fighter.squashY = 0.78;
     spawnParticles(fighter.x + fighter.w / 2 + fighter.facing * 20, fighter.y + fighter.h / 2, 8, "#d9e2ec");
@@ -2549,11 +2545,7 @@ function stepFighter(f, input, dt, platforms) {
   if (f.swordAttackTimer > 0) {
     f.swordAttackTimer = Math.max(0, f.swordAttackTimer - dt);
     f.swordAttackAge = Math.min(0.24, f.swordAttackAge + dt);
-    const previousOffset = f.swordAttackOffset || 0;
-    const age = f.swordAttackAge;
-    const desiredOffset = 56 * Math.min(1, age / 0.12);
-    f.swordAttackOffset = desiredOffset;
-    f.swordAttackDelta = f.swordAttackOffset - previousOffset;
+
   }
   if (f.rollAttackTimer > 0) {
     f.rollAttackTimer = Math.max(0, f.rollAttackTimer - dt);
@@ -2885,10 +2877,6 @@ function stepFighter(f, input, dt, platforms) {
   if (f.rollAttackTimer > 0) f.vx = f.rollAttackDirection * f.rollAttackSpeed;
 
   f.x += f.vx * dt;
-  if (f.swordAttackDelta) {
-    f.x += f.swordAttackDelta;
-    f.swordAttackDelta = 0;
-  }
   if (f.x < 16) {
     f.x = 16;
     f.vx = 0;
