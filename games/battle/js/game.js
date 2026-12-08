@@ -4476,6 +4476,8 @@ function drawFighters() {
       ctx.font = '38px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      // The custom sword branch also needs to draw the character itself.
+      ctx.fillText("🤺", 0, 0);
       if (f.counterTimer > 0 || f.counterFlashTimer > 0) {
         ctx.globalAlpha = f.counterFlashTimer > 0 ? 1 : 0.95;
         ctx.save();
