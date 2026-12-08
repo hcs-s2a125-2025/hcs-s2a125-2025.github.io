@@ -4241,6 +4241,8 @@ function getSwordSlashPoint(progress) {
 }
 
 function drawFighters() {
+  // 急降下の着地点表示に使う現在ステージの足場一覧。
+  const platforms = getCurrentStage().platforms;
   for (const f of fighters) {
     if (f.meteorSlamActive) {
       const markerX = f.x + f.w / 2;
