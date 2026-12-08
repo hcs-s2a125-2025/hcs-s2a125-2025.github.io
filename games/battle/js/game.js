@@ -1731,7 +1731,17 @@ function triggerSpecialAction(fighter) {
   const cy = fighter.y + fighter.h / 2;
   Sound.sfx("special");
 
-  if (type === "sword_counter") {
+  if (type === "star_cannon") {
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    fighter.starCannon = { shotsFired: 0, shotTimer: 0, visualTimer: 0.48 };
+    fighter.pulseTimer = 0.16;
+    fighter.squashX = 1.18;
+    fighter.squashY = 0.84;
+    spawnPopup(cx, cy - 42, "⭐ STAR CANNON!", "#ffd166");
+    spawnParticles(cx, fighter.y - 24, 14, "#ffd166");
+    spawnImpactFlash(cx, fighter.y - 24, "#ffd166", 46, 0.18);
+    updateHud();
+  } else if (type === "sword_counter") {
     fighter.counterTimer = fighter.def.counterDuration || 0.75;
     fighter.specialCooldown = fighter.def.specialCooldown;
     fighter.isChargingPulse = false;
@@ -3001,6 +3011,55 @@ function stepFighter(f, input, dt, platforms) {
   f.squashY += (1 - f.squashY) * Math.min(1, dt * 16);
 }
 
+function updateStarCannon(fighter, dt) {
+  const cannon = fighter.starCannon;
+  if (!cannon) return;
+
+  cannon.visualTimer = Math.max(0, cannon.visualTimer - dt);
+  if (cannon.shotsFired < 3) {
+    cannon.shotTimer -= dt;
+    if (cannon.shotTimer <= 0) {
+      const target = fighters.find((other) => other.id !== fighter.id && other.hp > 0);
+      if (!target) {
+        fighter.starCannon = null;
+        return;
+      }
+      const startX = fighter.x + fighter.w / 2;
+      const startY = fighter.y - 24;
+      const targetX = target.x + target.w / 2;
+      const targetY = target.y + target.h / 2;
+      const angle = Math.atan2(targetY - startY, targetX - startX);
+      const speed = 590;
+      const color = "#ffd166";
+      pulses.push({
+        ownerId: fighter.id,
+        playerColor: fighter.accentColor,
+        style: "star_shuriken",
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        dir: Math.cos(angle) >= 0 ? 1 : -1,
+        radius: 13,
+        damage: 1,
+        knockVx: 330,
+        homingStrength: 3.4,
+        life: 0.9,
+        maxLife: 0.9,
+        age: 0,
+        color
+      });
+      cannon.shotsFired += 1;
+      cannon.shotTimer = 0.1;
+      spawnParticles(startX, startY, 5, color);
+    }
+  }
+
+  if (cannon.shotsFired >= 3 && cannon.visualTimer <= 0) {
+    fighter.starCannon = null;
+  }
+}
+
 function update(dt) {
   if (paused) return;
   timeElapsed += dt;
@@ -3035,6 +3094,7 @@ function update(dt) {
     const stage = getCurrentStage();
     stepFighter(fighters[0], p1Input, dt, stage.platforms);
     stepFighter(fighters[1], p2Input, dt, stage.platforms);
+    for (const fighter of fighters) updateStarCannon(fighter, dt);
 
     itemSpawnTimer -= dt;
     if (itemSpawnTimer <= 0) {
@@ -4576,6 +4636,28 @@ function drawFighters() {
       ctx.save();
       ctx.scale(f.facing, 1);
       ctx.fillText(f.emoji, 0, 0);
+      ctx.restore();
+    }
+
+    if (f.starCannon && f.starCannon.visualTimer > 0) {
+      const pulse = 1 + Math.sin(timeElapsed * 24) * 0.07;
+      ctx.save();
+      ctx.translate(0, -f.h / 2 - 26);
+      ctx.scale(pulse, pulse);
+      ctx.globalAlpha = Math.min(1, f.starCannon.visualTimer / 0.12);
+      ctx.fillStyle = "rgba(255,209,102,0.16)";
+      ctx.strokeStyle = "rgba(255,209,102,0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '44px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(255,209,102,0.5)";
+      ctx.shadowBlur = 8;
+      ctx.fillText("⭐", 0, 0);
       ctx.restore();
     }
 
