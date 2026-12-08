@@ -4144,10 +4144,13 @@ function getCharacterAuraColor(fighter) {
 
 // 🤺の斬撃軌跡。描画と攻撃判定が同じ二次ベジェ曲線を参照する。
 function getSwordSlashPoint(progress) {
-  const t = Math.max(0, Math.min(1, progress));
-  const inv = 1 - t;
-  const x = inv * inv * 8 + 2 * inv * t * 39 + t * t * 70;
-  const y = inv * inv * 24 + 2 * inv * t * -36 + t * t * 12;
+  // 剣の円弧を滑らかに加速・減速させる。
+  const raw = Math.max(0, Math.min(1, progress));
+  const t = raw * raw * (3 - 2 * raw);
+  const angle = (-140 + 180 * t) * Math.PI / 180;
+  const radius = 56;
+  const x = 54 + Math.cos(angle) * radius;
+  const y = Math.sin(angle) * radius;
   return { x: x * 1.75, y: y * 1.75 };
 }
 
@@ -4503,46 +4506,67 @@ function drawFighters() {
         if (f.counterFlashTimer > 0) ctx.fillText("✨", 32, -18);
       } else if (f.swordAttackTimer > 0) {
         const age = f.swordAttackAge;
-        const progress = Math.max(0, Math.min(1, (age - 0.015) / 0.155));
+        const rawProgress = Math.max(0, Math.min(1, (age - 0.015) / 0.155));
         const fadeIn = Math.min(1, age / 0.035);
         const fadeOut = Math.max(0, Math.min(1, (0.24 - age) / 0.075));
         const trailAlpha = fadeIn * fadeOut;
-        // 斬撃を白い弧として描き、振り進行に合わせて先端から伸ばす。
+        // 円弧の太刀筋。中盤は剣の腹で払うように幅を持たせ、先端・終端は細く絞る。
         ctx.save();
         // 攻撃開始時の向きを固定。移動で振り向いても斬撃の向きは変えない。
         ctx.scale(-((f.swordAttackFacing || f.facing) / f.facing), 1);
         ctx.scale(1.75, 1.75);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.beginPath();
-        const samples = Math.max(2, Math.ceil(progress * 24));
-        const first = getSwordSlashPoint(0);
-        ctx.moveTo(first.x / 1.75, first.y / 1.75);
-        for (let i = 1; i <= samples; i++) {
-          const point = getSwordSlashPoint(i / samples * progress);
-          ctx.lineTo(point.x / 1.75, point.y / 1.75);
+        const samples = Math.max(2, Math.ceil(rawProgress * 32));
+        const points = [];
+        for (let i = 0; i <= samples; i++) {
+          const u = i / samples * rawProgress;
+          const point = getSwordSlashPoint(u);
+          points.push({ x: point.x / 1.75, y: point.y / 1.75, u });
         }
-        ctx.globalAlpha = 0.22 * trailAlpha;
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 11;
-        ctx.shadowColor = "#ffffff";
-        ctx.shadowBlur = 14;
-        ctx.stroke();
-        ctx.globalAlpha = 0.62 * trailAlpha;
-        ctx.lineWidth = 5.2;
-        ctx.shadowBlur = 7;
-        ctx.stroke();
-        ctx.globalAlpha = 0.98 * trailAlpha;
-        ctx.lineWidth = 2.1;
-        ctx.shadowBlur = 3;
-        ctx.stroke();
-        const tip = getSwordSlashPoint(progress);
-        ctx.globalAlpha = 0.9 * trailAlpha;
-        ctx.fillStyle = "#ffffff";
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.arc(tip.x / 1.75, tip.y / 1.75, 2.3, 0, Math.PI * 2);
-        ctx.fill();
+        const left = [];
+        const right = [];
+        for (let i = 0; i < points.length; i++) {
+          const prev = points[Math.max(0, i - 1)];
+          const next = points[Math.min(points.length - 1, i + 1)];
+          const dx = next.x - prev.x;
+          const dy = next.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const width = 1.8 + 5.2 * Math.pow(Math.sin(Math.PI * points[i].u), 0.75);
+          left.push({ x: points[i].x + nx * width, y: points[i].y + ny * width });
+          right.push({ x: points[i].x - nx * width, y: points[i].y - ny * width });
+        }
+        if (points.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(left[0].x, left[0].y);
+          for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
+          for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+          ctx.closePath();
+          const bladeGradient = ctx.createLinearGradient(18, -42, 110, 42);
+          bladeGradient.addColorStop(0, "#c8f7ff");
+          bladeGradient.addColorStop(0.48, "#ffffff");
+          bladeGradient.addColorStop(1, "#dbeafe");
+          ctx.globalAlpha = 0.28 * trailAlpha;
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = "#d9f6ff";
+          ctx.shadowBlur = 18;
+          ctx.fill();
+          ctx.globalAlpha = 0.9 * trailAlpha;
+          ctx.fillStyle = bladeGradient;
+          ctx.shadowBlur = 5;
+          ctx.fill();
+          // 刃の芯を細く残し、太い斬撃の中に切れ味を出す。
+          ctx.globalAlpha = 0.95 * trailAlpha;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.4;
+          ctx.shadowBlur = 3;
+          ctx.beginPath();
+          ctx.moveTo(points[0].x, points[0].y);
+          for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+          ctx.stroke();
+        }
         ctx.restore();
       } else {
         // 待機中は剣を表示しない。
