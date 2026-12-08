@@ -4227,7 +4227,10 @@ function drawFighters() {
   for (const f of fighters) {
     if (f.meteorSlamActive) {
       const markerX = f.x + f.w / 2;
-      const markerY = GROUND_Y - 2;
+      const landingPlatform = platforms
+        .filter((p) => f.x + f.w - 6 > p.x && f.x + 6 < p.x + p.w && p.y >= f.y + f.h - 2)
+        .sort((a, b) => a.y - b.y)[0];
+      const markerY = (landingPlatform ? landingPlatform.y : GROUND_Y) - 2;
       const pulse = 1 + Math.sin(timeElapsed * 18) * 0.08;
       ctx.save();
       ctx.globalAlpha = 0.72;
