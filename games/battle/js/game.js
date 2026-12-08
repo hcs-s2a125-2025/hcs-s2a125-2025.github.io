@@ -993,6 +993,13 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     bandageChangeTimer: 0,
     bandageChangesUsed: 0,
     attackLockTimer: 0,
+    swordAttackTimer: 0,
+    swordAttackAge: 0,
+    swordAttackOffset: 0,
+    swordAttackDelta: 0,
+    swordAttackHitIds: new Set(),
+    counterTimer: 0,
+    counterFlashTimer: 0,
     teddyGuardTimer: 0,
     warpBeacon: null,
     atlasPin: null,
@@ -1093,6 +1100,10 @@ function finishMatch(winner, reason) {
     f.webAnchor = null;
     f.webSwingTimer = 0;
     f.webSwingTarget = null;
+    f.counterTimer = 0;
+    f.swordAttackTimer = 0;
+    f.swordAttackOffset = 0;
+    f.swordAttackDelta = 0;
   }
   triggerScreenShake(0.38, 12);
   if (winner) {
@@ -1152,7 +1163,8 @@ function isSpecialActive(f) {
   return (
     f.bandageChangeTimer > 0 ||
     f.webSwingTimer > 0 ||
-    f.barrierTimer > 0,
+    f.barrierTimer > 0 ||
+    f.counterTimer > 0,
     f.stealthTimer > 0 ||
     f.dashStrikeTimer > 0 ||
     f.meteorSlamActive ||
@@ -1162,6 +1174,9 @@ function isSpecialActive(f) {
 }
 
 function formatSpBadge(f, keyHint) {
+  if (f.def.specialType === "sword_counter" && f.counterTimer > 0) {
+    return `<span class="sp-badge active">${keyHint} ⚔️構え ${f.counterTimer.toFixed(1)}s</span>`;
+  }
   if (f.def.specialType === "bandage_change") {
     const remaining = Math.max(0, (f.def.bandageChangeLimit || 2) - (f.bandageChangesUsed || 0));
     if (f.bandageChangeTimer > 0) {
@@ -1380,6 +1395,20 @@ function triggerPulse(fighter, chargeRatio = 0) {
   Sound.sfx("shoot", chargeRatio);
   fighter.squashX = 1.2;
   fighter.squashY = 0.85;
+  if (fighter.def.projectileStyle === "sword_melee") {
+    fighter.swordAttackTimer = 0.24;
+    fighter.swordAttackAge = 0;
+    fighter.swordAttackOffset = 0;
+    fighter.swordAttackDelta = 0;
+    fighter.swordAttackHitIds = new Set();
+    fighter.attackLockTimer = 0.24;
+    fighter.vx = 0;
+    fighter.squashX = 1.24;
+    fighter.squashY = 0.78;
+    spawnParticles(fighter.x + fighter.w / 2 + fighter.facing * 20, fighter.y + fighter.h / 2, 8, "#d9e2ec");
+    spawnImpactFlash(fighter.x + fighter.w / 2 + fighter.facing * 28, fighter.y + fighter.h / 2, "#d9e2ec", 38, 0.13);
+    return;
+  }
   if (fighter.def.projectileStyle === "eight_ball") {
     const charge = Math.max(0, Math.min(1, chargeRatio));
     fighter.rollAttackTimer = 0.14 + charge * 0.48;
@@ -1697,7 +1726,16 @@ function triggerSpecialAction(fighter) {
   const cy = fighter.y + fighter.h / 2;
   Sound.sfx("special");
 
-  if (type === "web_swing") {
+  if (type === "sword_counter") {
+    fighter.counterTimer = fighter.def.counterDuration || 0.75;
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    fighter.isChargingPulse = false;
+    fighter.pulseChargeTime = 0;
+    fighter.vx *= 0.4;
+    spawnPopup(cx, cy - 30, "⚔️ PARRY STANCE", "#d9e2ec");
+    spawnParticles(cx + fighter.facing * 18, cy, 10, "#d9e2ec");
+    updateHud();
+  } else if (type === "web_swing") {
     const anchor = fighter.webAnchor;
     if (!anchor) {
       spawnPopup(cx, cy - 28, "🧵 糸を刺して！", "#d9e2ec");
@@ -2391,9 +2429,31 @@ function triggerSpecialAction(fighter) {
   updateHud();
 }
 
-function hitFighter(target, attackerCenterX, baseKnockVx = 340, chillDuration = 0, damage = 1, pullSpeed = 0) {
+function hitFighter(target, attackerCenterX, baseKnockVx = 340, chillDuration = 0, damage = 1, pullSpeed = 0, ignoreCounter = false) {
   if (screenMode !== "battle") return;
   if (target.teddyGuardTimer > 0) { spawnParticles(target.x+target.w/2,target.y+target.h/2,6,"#c58a55"); return; }
+  const targetCenterX = target.x + target.w / 2;
+  const targetCenterY = target.y + target.h / 2;
+  const incomingFromFront = (attackerCenterX - targetCenterX) * target.facing > 0;
+  if (!ignoreCounter && target.counterTimer > 0 && incomingFromFront) {
+    target.counterTimer = 0;
+    target.counterFlashTimer = 0.28;
+    target.pulseCooldown = 0;
+    target.isChargingPulse = false;
+    target.pulseChargeTime = 0;
+    const attacker = fighters.find((other) => other.id !== target.id && other.hp > 0);
+    const distance = attacker ? Math.hypot(attacker.x + attacker.w / 2 - targetCenterX, attacker.y + attacker.h / 2 - targetCenterY) : Infinity;
+    if (attacker && distance <= (target.def.counterRange || 115)) {
+      hitFighter(attacker, targetCenterX, target.def.counterKnockback || 600, 0, target.def.counterDamage || 1.5, 0, true);
+      if (screenMode === "battle") spawnPopup(targetCenterX, target.y - 34, "⚔️ PARRY! -1.5", "#d9e2ec");
+    } else {
+      spawnPopup(targetCenterX, target.y - 34, "⚔️ PARRY!", "#d9e2ec");
+    }
+    spawnParticles(targetCenterX + target.facing * 20, targetCenterY, 18, "#d9e2ec");
+    spawnImpactFlash(targetCenterX + target.facing * 24, targetCenterY, "#ffffff", 52, 0.18);
+    updateHud();
+    return;
+  }
   if (target.invincibleTimer > 0 || target.starTimer > 0) {
     if (pullSpeed > 0) { const side = (target.x + target.w / 2) >= attackerCenterX ? 1 : -1; target.vx = -side * Math.min(300, pullSpeed * 0.46); target.vy = -80; target.onGround = false; spawnParticles(target.x + target.w / 2, target.y + target.h / 2, 5, "#ff82bd"); }
     return;
@@ -2477,6 +2537,17 @@ function stepFighter(f, input, dt, platforms) {
     if (f.orbitHitCooldown > 0) f.orbitHitCooldown = Math.max(0, f.orbitHitCooldown - dt);
   }
   if (f.pulseTimer > 0) f.pulseTimer = Math.max(0, f.pulseTimer - dt);
+  if (f.counterTimer > 0) f.counterTimer = Math.max(0, f.counterTimer - dt);
+  if (f.counterFlashTimer > 0) f.counterFlashTimer = Math.max(0, f.counterFlashTimer - dt);
+  if (f.swordAttackTimer > 0) {
+    f.swordAttackTimer = Math.max(0, f.swordAttackTimer - dt);
+    f.swordAttackAge = Math.min(0.24, f.swordAttackAge + dt);
+    const previousOffset = f.swordAttackOffset || 0;
+    const age = f.swordAttackAge;
+    const desiredOffset = age <= 0.10 ? 28 * (age / 0.10) : 28 * Math.max(0, 1 - (age - 0.10) / 0.14);
+    f.swordAttackOffset = f.swordAttackTimer > 0 ? desiredOffset : 0;
+    f.swordAttackDelta = f.swordAttackOffset - previousOffset;
+  }
   if (f.rollAttackTimer > 0) {
     f.rollAttackTimer = Math.max(0, f.rollAttackTimer - dt);
     f.rollAngle += f.rollAttackDirection * 18 * dt;
@@ -2617,6 +2688,7 @@ function stepFighter(f, input, dt, platforms) {
   }
 
   if (f.attackLockTimer > 0) { input.left = false; input.right = false; input.jumpPressed = false; f.vx *= 0.78; }
+  if (f.swordAttackTimer > 0) { input.left = false; input.right = false; input.jumpPressed = false; f.vx = 0; }
   // 攻撃チャージ＆オートチャージ連射＆フルオート攻撃アシスト
   // 涙フィールド内では通常攻撃を禁止し、溜め中の攻撃も解除する。
   if (silencedByCryField) {
@@ -2726,7 +2798,7 @@ function stepFighter(f, input, dt, platforms) {
     const starBonus = f.starTimer > 0 ? 1.24 : 1.0;
     const moonAffected = hazardZones.some((zone) => zone.type === "moon_gravity" && zone.ownerId !== f.id && zone.life > 0);
     const candySpeedBonus = f.candySpeedTimer > 0 ? 1.35 : 1.0;
-    const speedBonus = (f.stealthTimer > 0 ? 1.25 : 1.0) * chillSpeedFactor * slimeSpeedFactor * chargeSlow * starBonus * candySpeedBonus * (moonAffected ? 0.32 : 1.0);
+    const speedBonus = (f.stealthTimer > 0 ? 1.25 : 1.0) * chillSpeedFactor * slimeSpeedFactor * chargeSlow * starBonus * candySpeedBonus * (f.counterTimer > 0 ? (f.def.counterMoveFactor || 1.0) : 1.0) * (moonAffected ? 0.32 : 1.0);
     if (moonAffected) input.jumpPressed = false;
     if (moveDir !== 0) {
       f.facing = moveDir;
@@ -2807,6 +2879,10 @@ function stepFighter(f, input, dt, platforms) {
   if (f.rollAttackTimer > 0) f.vx = f.rollAttackDirection * f.rollAttackSpeed;
 
   f.x += f.vx * dt;
+  if (f.swordAttackDelta) {
+    f.x += f.swordAttackDelta;
+    f.swordAttackDelta = 0;
+  }
   if (f.x < 16) {
     f.x = 16;
     f.vx = 0;
@@ -2828,6 +2904,18 @@ function stepFighter(f, input, dt, platforms) {
         f.x = p.x + p.w;
       }
       f.vx = 0;
+    }
+  }
+
+  if (f.swordAttackTimer > 0 && f.swordAttackAge >= 0.04 && f.swordAttackAge <= 0.17 && opponent && !f.swordAttackHitIds.has(opponent.id)) {
+    const swordCenterX = f.x + f.w / 2 + f.facing * 48;
+    const opponentCenterX = opponent.x + opponent.w / 2;
+    const opponentCenterY = opponent.y + opponent.h / 2;
+    if (Math.abs(opponentCenterX - swordCenterX) <= 40 && Math.abs(opponentCenterY - (f.y + f.h / 2)) <= 34) {
+      f.swordAttackHitIds.add(opponent.id);
+      hitFighter(opponent, f.x + f.w / 2, 340, 0, 1);
+      if (screenMode !== "battle") return;
+      spawnPopup(swordCenterX, f.y + f.h / 2 - 22, "⚔️ SLASH!", "#d9e2ec");
     }
   }
 
@@ -4373,6 +4461,46 @@ function drawFighters() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(f.emoji, 0, 0);
+
+    if (f.emoji === "🤺") {
+      ctx.save();
+      ctx.scale(f.facing, 1);
+      ctx.strokeStyle = "#d9e2ec";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (f.counterTimer > 0 || f.counterFlashTimer > 0) {
+        ctx.globalAlpha = f.counterFlashTimer > 0 ? 1 : 0.9;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(20, 12); ctx.lineTo(26, -34); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(22, 5); ctx.lineTo(28, -30); ctx.stroke();
+        ctx.strokeStyle = "#d9e2ec"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(12, -4); ctx.lineTo(31, -1); ctx.stroke();
+        ctx.strokeStyle = "rgba(217,226,236,0.5)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(22, -8, 30, -1.2, 1.2); ctx.stroke();
+      } else if (f.swordAttackTimer > 0) {
+        const attackAngle = -0.75 + Math.min(1, f.swordAttackAge / 0.18) * 1.45;
+        ctx.translate(14, 2);
+        ctx.rotate(attackAngle);
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(42, 0); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(8, -1); ctx.lineTo(40, -1); ctx.stroke();
+        ctx.strokeStyle = "#d9e2ec"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(4, -7); ctx.lineTo(4, 7); ctx.stroke();
+        ctx.restore();
+        ctx.save(); ctx.scale(f.facing, 1);
+        ctx.globalAlpha = 0.65;
+        ctx.strokeStyle = "#d9e2ec"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(20, 0, 35, -0.85, 0.8); ctx.stroke();
+      } else {
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(12, 12); ctx.lineTo(42, -20); ctx.stroke();
+        ctx.lineWidth = 5.5;
+        ctx.beginPath(); ctx.moveTo(18, -2); ctx.lineTo(30, 8); ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     if (f.pulseTimer > 0) {
       if (f.def.projectileStyle === "alien_laser") {
