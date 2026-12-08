@@ -3032,8 +3032,10 @@ function updateStarCannon(fighter, dt) {
     const targetX = target.x + target.w / 2;
     const targetY = target.y + target.h / 2;
     const angle = Math.atan2(targetY - startY, targetX - startX);
-    const speed = 430;
-    const color = "#ffd166";
+    const isFinalShot = cannon.shotsFired === 2;
+    const speed = isFinalShot ? 500 : 430;
+    const radius = isFinalShot ? 16 : 13;
+    const color = isFinalShot ? "#7dffb2" : "#ffd166";
     pulses.push({
       ownerId: fighter.id,
       playerColor: fighter.accentColor,
@@ -3043,17 +3045,18 @@ function updateStarCannon(fighter, dt) {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       dir: Math.cos(angle) >= 0 ? 1 : -1,
-      radius: 13,
+      radius,
       damage: 1,
       knockVx: 330,
-      homingStrength: 0.65,
+      homingStrength: isFinalShot ? 0.12 : 0.65,
       life: 1.2,
       maxLife: 1.2,
       age: 0,
-      color
+      color,
+      fillColor: color
     });
     cannon.shotsFired += 1;
-    spawnParticles(startX, startY, 5, color);
+    spawnParticles(startX, startY, isFinalShot ? 8 : 5, color);
 
     if (cannon.shotsFired === 3) {
       cannon.cooldownStarted = true;
@@ -5056,7 +5059,7 @@ function drawPulsesAndParticles() {
       ctx.rotate((pl.age || 0) * 18);
       const outerR = pl.radius * 0.85;
       const innerR = outerR * 0.42;
-      ctx.fillStyle = "#ffd166";
+      ctx.fillStyle = pl.fillColor || "#ffd166";
       ctx.strokeStyle = pl.color;
       ctx.lineWidth = 2;
       ctx.beginPath();
