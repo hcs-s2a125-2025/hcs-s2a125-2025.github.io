@@ -2909,10 +2909,10 @@ function stepFighter(f, input, dt, platforms) {
   }
 
   if (f.swordAttackTimer > 0 && f.swordAttackAge >= 0.04 && f.swordAttackAge <= 0.17 && opponent && !f.swordAttackHitIds.has(opponent.id)) {
-    const swordCenterX = f.x + f.w / 2 + f.facing * 48;
+    const swordCenterX = f.x + f.w / 2 + f.facing * 12;
     const opponentCenterX = opponent.x + opponent.w / 2;
     const opponentCenterY = opponent.y + opponent.h / 2;
-    if (Math.abs(opponentCenterX - swordCenterX) <= 40 && Math.abs(opponentCenterY - (f.y + f.h / 2)) <= 34) {
+    if (Math.abs(opponentCenterX - swordCenterX) <= 24 && Math.abs(opponentCenterY - (f.y + f.h / 2)) <= 34) {
       f.swordAttackHitIds.add(opponent.id);
       hitFighter(opponent, f.x + f.w / 2, 340, 0, 1);
       if (screenMode !== "battle") return;
