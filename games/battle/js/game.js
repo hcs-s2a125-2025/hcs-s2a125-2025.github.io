@@ -2930,7 +2930,7 @@ function stepFighter(f, input, dt, platforms) {
       const closestY = startY + dy * projection;
       const distance = Math.hypot(targetX - closestX, targetY - closestY);
       // 攻撃判定は斬撃の先端がこのフレームに通った線分のみ。表示された軌跡の位置と一致させる。
-      if (distance <= 29) {
+      if (distance <= 14.5) {
         f.swordAttackHitIds.add(opponent.id);
         hitFighter(opponent, endX, 340, 0, 1);
         if (screenMode !== "battle") return;
@@ -4151,7 +4151,7 @@ function getSwordSlashPoint(progress) {
   const radius = 56;
   const x = 54 + Math.cos(angle) * radius;
   const y = Math.sin(angle) * radius;
-  return { x: x * 1.75, y: y * 1.75 };
+  return { x: x * 0.875, y: y * 0.875 };
 }
 
 function drawFighters() {
@@ -4534,7 +4534,7 @@ function drawFighters() {
           const len = Math.hypot(dx, dy) || 1;
           const nx = -dy / len;
           const ny = dx / len;
-          const width = 1.8 + 5.2 * Math.pow(Math.sin(Math.PI * points[i].u), 0.75);
+          const width = 0.9 + 2.6 * Math.pow(Math.sin(Math.PI * points[i].u), 0.75);
           left.push({ x: points[i].x + nx * width, y: points[i].y + ny * width });
           right.push({ x: points[i].x - nx * width, y: points[i].y - ny * width });
         }
