@@ -4257,6 +4257,87 @@ function getSwordSlashPoint(progress) {
   return { x: x * 0.875, y: y * 0.875 };
 }
 
+
+// Prism-guard visual shared by defensive abilities. Canvas-only and intentionally lightweight.
+function drawPrismaticGuard(targetCtx, x, y, radius, elapsed, alpha = 1, mode = "full", facing = 1, pieces = 7) {
+  targetCtx.save();
+  targetCtx.translate(x, y);
+  targetCtx.globalAlpha *= alpha;
+  const pulse = 0.5 + 0.5 * Math.sin(elapsed * 7.5);
+  const color = "#73e3ff";
+  const white = "#e9fbff";
+  targetCtx.lineCap = "round";
+  targetCtx.lineJoin = "round";
+
+  // Soft luminous boundary and a thin inner refraction ring.
+  targetCtx.shadowColor = color;
+  targetCtx.shadowBlur = 10 + pulse * 5;
+  targetCtx.strokeStyle = "rgba(115,227,255,0.72)";
+  targetCtx.lineWidth = 1.8;
+  targetCtx.beginPath();
+  if (mode === "front") {
+    const start = facing > 0 ? -Math.PI * 0.72 : Math.PI * 0.28;
+    const end = facing > 0 ? Math.PI * 0.72 : Math.PI * 1.72;
+    targetCtx.arc(0, 0, radius, start, end);
+  } else {
+    targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
+  }
+  targetCtx.stroke();
+  targetCtx.shadowBlur = 0;
+  targetCtx.strokeStyle = "rgba(233,251,255,0.32)";
+  targetCtx.lineWidth = 1;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius - 5, 0, Math.PI * 2);
+  targetCtx.stroke();
+
+  const count = mode === "front" ? 5 : pieces;
+  const startAngle = mode === "front"
+    ? (facing > 0 ? -Math.PI * 0.68 : Math.PI * 0.32)
+    : -Math.PI / 2;
+  const span = mode === "front" ? Math.PI * 1.36 : Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const angle = startAngle + span * (i + 0.5) / count;
+    const wobble = Math.sin(elapsed * 5 + i * 1.7) * 1.6;
+    const r = radius + wobble;
+    const px = Math.cos(angle) * r;
+    const py = Math.sin(angle) * r;
+    const tangentX = -Math.sin(angle);
+    const tangentY = Math.cos(angle);
+    const halfW = mode === "front" ? 8.5 : 8;
+    const halfH = mode === "front" ? 13 : 12;
+    const tipX = px + Math.cos(angle) * halfH;
+    const tipY = py + Math.sin(angle) * halfH;
+    const backX = px - Math.cos(angle) * halfH;
+    const backY = py - Math.sin(angle) * halfH;
+    targetCtx.beginPath();
+    targetCtx.moveTo(tipX, tipY);
+    targetCtx.lineTo(px + tangentX * halfW, py + tangentY * halfW);
+    targetCtx.lineTo(backX, backY);
+    targetCtx.lineTo(px - tangentX * halfW, py - tangentY * halfW);
+    targetCtx.closePath();
+    targetCtx.fillStyle = i % 2
+      ? "rgba(115,227,255,0.25)"
+      : "rgba(220,249,255,0.36)";
+    targetCtx.strokeStyle = i % 2 ? color : white;
+    targetCtx.lineWidth = 1.35;
+    targetCtx.shadowColor = color;
+    targetCtx.shadowBlur = 5 + pulse * 4;
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.shadowBlur = 0;
+
+    // Faceted crystal spine.
+    targetCtx.beginPath();
+    targetCtx.moveTo(px, py);
+    targetCtx.lineTo(tipX, tipY);
+    targetCtx.lineTo(px + tangentX * halfW, py + tangentY * halfW);
+    targetCtx.strokeStyle = "rgba(255,255,255,0.72)";
+    targetCtx.lineWidth = 0.9;
+    targetCtx.stroke();
+  }
+  targetCtx.restore();
+}
+
 function drawFighters() {
   // 急降下の着地点表示に使う現在ステージの足場一覧。
   const platforms = getCurrentStage().platforms;
@@ -4612,13 +4693,12 @@ function drawFighters() {
     ctx.restore();
 
     if (f.barrierTimer > 0) {
-      ctx.strokeStyle = "#72efdd";
-      ctx.fillStyle = "rgba(114, 239, 221, 0.16)";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      const barrierFade = Math.min(1, f.barrierTimer / 0.18);
+      drawPrismaticGuard(ctx, 0, 0, 31, timeElapsed, 0.96 * barrierFade, "full", f.facing, 7);
+    }
+    if (f.counterTimer > 0 || f.counterFlashTimer > 0) {
+      const parryFade = f.counterFlashTimer > 0 ? 1 : Math.min(1, f.counterTimer / 0.12);
+      drawPrismaticGuard(ctx, f.facing * 3, -1, 39, timeElapsed, 0.98 * parryFade, "front", f.facing, 5);
     }
 
     const chargeScale = f.mindChargeTimer > 0 ? 1 + (1 - f.mindChargeTimer / (f.mindChargeMax || 0.45)) * 0.35 : 1;
@@ -4850,9 +4930,20 @@ function drawPulsesAndParticles() {
   }
   for (const fighter of fighters) {
     if (fighter.teddyGuardTimer > 0) {
-      ctx.save(); ctx.globalAlpha = Math.min(1, fighter.teddyGuardTimer / 0.4);
-      ctx.font = '30px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("🧸", fighter.x-20, fighter.y+fighter.h/2); ctx.fillText("🧸", fighter.x+fighter.w+20, fighter.y+fighter.h/2); ctx.restore();
+      const guardFade = Math.min(1, fighter.teddyGuardTimer / 0.4);
+      const guardY = fighter.y + fighter.h / 2;
+      const guardLeftX = fighter.x - 20;
+      const guardRightX = fighter.x + fighter.w + 20;
+      // Each bodyguard receives a small prism ward, matching the reference shield.
+      drawPrismaticGuard(ctx, guardLeftX, guardY, 18, timeElapsed, guardFade, "full", fighter.facing, 5);
+      drawPrismaticGuard(ctx, guardRightX, guardY, 18, timeElapsed + 0.35, guardFade, "full", fighter.facing, 5);
+      ctx.save();
+      ctx.globalAlpha = guardFade;
+      ctx.font = '30px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🧸", guardLeftX, guardY);
+      ctx.fillText("🧸", guardRightX, guardY);
+      ctx.restore();
     }
   }
   for (const tug of hugTugEffects) {
