@@ -657,6 +657,149 @@ function drawThemedBackdrop(targetCtx, stage, elapsed = 0) {
   }
 }
 
+
+/**
+ * 奥行き演出: 背景の空気遠近・動く雲/霧・テーマ別の手前シルエット。
+ * キャラクターや当たり判定には触れず、Canvasだけで軽量に描画する。
+ */
+function drawParallaxDepth(targetCtx, stage, elapsed = 0) {
+  const theme = stage.theme || "city_night";
+  const night = theme.includes("night") || theme === "castle" || theme === "campsite";
+  const warm = theme.includes("evening") || theme.includes("sunset");
+  const atmosphere = targetCtx.createLinearGradient(0, 260, 0, GROUND_Y);
+  atmosphere.addColorStop(0, "rgba(190,210,220,0)");
+  atmosphere.addColorStop(0.62, night ? "rgba(105,137,165,0.07)" : "rgba(244,225,194,0.11)");
+  atmosphere.addColorStop(1, night ? "rgba(20,32,48,0.22)" : "rgba(74,71,66,0.13)");
+  targetCtx.fillStyle = atmosphere;
+  targetCtx.fillRect(0, 250, VIEW_WIDTH, GROUND_Y - 250);
+
+  // 2つの低速レイヤー。画面端で折り返すため、背景が止まった板に見えにくい。
+  const driftFar = (elapsed * 3.2) % 220;
+  const driftNear = (elapsed * 8.5) % 300;
+  targetCtx.save();
+  targetCtx.globalAlpha = night ? 0.14 : 0.19;
+  targetCtx.fillStyle = warm ? "#f2c6a3" : night ? "#b5c8df" : "#ffffff";
+  for (let i = -1; i < 6; i++) {
+    const x = i * 220 - driftFar;
+    targetCtx.beginPath();
+    targetCtx.ellipse(x + 62, 286 + Math.sin(elapsed * 0.24 + i) * 5, 92, 13, 0, 0, Math.PI * 2);
+    targetCtx.ellipse(x + 128, 292 + Math.sin(elapsed * 0.2 + i * 1.7) * 4, 74, 10, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+  targetCtx.restore();
+
+  // 近景の地形/構造物を画面の両端に寄せ、戦闘スペースの視認性を確保する。
+  targetCtx.save();
+  targetCtx.globalAlpha = 0.38;
+  if (theme.startsWith("city_")) {
+    const color = night ? "#101b31" : warm ? "#4a3948" : "#314b59";
+    for (let side = 0; side < 2; side++) {
+      const x = side === 0 ? 0 : VIEW_WIDTH;
+      const sign = side === 0 ? 1 : -1;
+      targetCtx.fillStyle = color;
+      targetCtx.beginPath();
+      targetCtx.moveTo(x, 390);
+      targetCtx.lineTo(x + sign * 68, 360);
+      targetCtx.lineTo(x + sign * 68, 315);
+      targetCtx.lineTo(x + sign * 96, 315);
+      targetCtx.lineTo(x + sign * 96, 350);
+      targetCtx.lineTo(x + sign * 132, 350);
+      targetCtx.lineTo(x + sign * 132, 405);
+      targetCtx.lineTo(x + sign * 174, 405);
+      targetCtx.lineTo(x + sign * 174, 438);
+      targetCtx.lineTo(x, 438);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.fillStyle = warm ? "rgba(255,190,120,0.38)" : "rgba(151,199,255,0.3)";
+      for (let row = 0; row < 3; row++) {
+        targetCtx.fillRect(x + sign * (side === 0 ? 28 : 28), 374 + row * 17, 4, 7);
+        targetCtx.fillRect(x + sign * (side === 0 ? 76 : 76), 366 + row * 17, 4, 7);
+      }
+    }
+  } else if (theme === "factory" || theme === "construction") {
+    targetCtx.strokeStyle = theme === "factory" ? "#657775" : "#c2a05e";
+    targetCtx.lineWidth = 9;
+    for (const x of [18, 940]) {
+      targetCtx.beginPath();
+      targetCtx.moveTo(x, 292); targetCtx.lineTo(x, 438);
+      targetCtx.moveTo(x, 328); targetCtx.lineTo(x + (x < 100 ? 46 : -46), 328);
+      targetCtx.moveTo(x, 382); targetCtx.lineTo(x + (x < 100 ? 46 : -46), 382);
+      targetCtx.stroke();
+    }
+  } else {
+    const forest = theme === "campsite" ? "#102d29" : "#253346";
+    for (const side of [0, 1]) {
+      const x = side === 0 ? 0 : VIEW_WIDTH;
+      const sign = side === 0 ? 1 : -1;
+      for (let k = 0; k < 3; k++) {
+        const tx = x + sign * (24 + k * 42);
+        const base = 438 - (k % 2) * 12;
+        targetCtx.fillStyle = forest;
+        targetCtx.fillRect(tx - 4, base - 44, 8, 48);
+        drawBackdropPolygon(targetCtx, [[tx,base-104],[tx-sign*25,base-48],[tx+sign*25,base-48]], forest);
+        drawBackdropPolygon(targetCtx, [[tx,base-78],[tx-sign*31,base-26],[tx+sign*31,base-26]], forest);
+      }
+    }
+  }
+  targetCtx.restore();
+
+  // 風に流れる小さな粒子。固定数で描画コストを一定に保つ。
+  targetCtx.save();
+  targetCtx.globalAlpha = night ? 0.34 : 0.22;
+  targetCtx.fillStyle = theme === "factory" ? "#ffc477" : theme === "campsite" ? "#d7edb2" : "#d8e8f5";
+  for (let i = 0; i < 14; i++) {
+    const x = (i * 83 + elapsed * (10 + (i % 3) * 4)) % VIEW_WIDTH;
+    const y = 230 + ((i * 47 + Math.sin(elapsed * 0.5 + i) * 15) % 210);
+    const r = i % 4 === 0 ? 2 : 1;
+    targetCtx.beginPath(); targetCtx.arc(x, y, r, 0, Math.PI * 2); targetCtx.fill();
+  }
+  targetCtx.restore();
+}
+
+function drawArenaForeground(targetCtx, stage, elapsed = 0) {
+  // 床の厚みと消失点を見せる。足元の当たり判定や床の座標は変更しない。
+  const floorTop = stage.platforms.find((p) => p.type === "floor");
+  if (!floorTop) return;
+  const y = floorTop.y + floorTop.h;
+  const face = targetCtx.createLinearGradient(0, y, 0, VIEW_HEIGHT);
+  face.addColorStop(0, "rgba(7,11,17,0.12)");
+  face.addColorStop(1, "rgba(3,6,10,0.78)");
+  targetCtx.fillStyle = face;
+  targetCtx.fillRect(0, y, VIEW_WIDTH, VIEW_HEIGHT - y);
+
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.rect(0, y, VIEW_WIDTH, VIEW_HEIGHT - y);
+  targetCtx.clip();
+  targetCtx.strokeStyle = "rgba(190,205,220,0.11)";
+  targetCtx.lineWidth = 1;
+  for (let i = -6; i <= 6; i++) {
+    targetCtx.beginPath();
+    targetCtx.moveTo(VIEW_WIDTH / 2 + i * 18, y);
+    targetCtx.lineTo(VIEW_WIDTH / 2 + i * 76, VIEW_HEIGHT);
+    targetCtx.stroke();
+  }
+  const offset = (elapsed * 18) % 26;
+  for (let yy = y + 8 + offset; yy < VIEW_HEIGHT; yy += 26) {
+    targetCtx.globalAlpha = 0.12 + (yy - y) / Math.max(1, VIEW_HEIGHT - y) * 0.12;
+    targetCtx.beginPath(); targetCtx.moveTo(0, yy); targetCtx.lineTo(VIEW_WIDTH, yy); targetCtx.stroke();
+  }
+  targetCtx.globalAlpha = 1;
+  targetCtx.restore();
+
+  // ステージの縁にだけフレームを置き、プレイ領域を塞がない。
+  targetCtx.fillStyle = "rgba(8,12,18,0.58)";
+  targetCtx.fillRect(0, VIEW_HEIGHT - 10, VIEW_WIDTH, 10);
+  targetCtx.fillStyle = stage.floorAccent || "#8aa0b4";
+  targetCtx.globalAlpha = 0.38;
+  targetCtx.fillRect(0, VIEW_HEIGHT - 10, VIEW_WIDTH, 2);
+  targetCtx.globalAlpha = 1;
+  for (let x = 18; x < VIEW_WIDTH; x += 48) {
+    targetCtx.fillStyle = "rgba(220,230,240,0.24)";
+    targetCtx.beginPath(); targetCtx.arc(x, VIEW_HEIGHT - 5, 1.4, 0, Math.PI * 2); targetCtx.fill();
+  }
+}
+
 function drawStagePreview(miniCanvas, stage) {
   const mctx = miniCanvas.getContext("2d");
   const sx = miniCanvas.width / VIEW_WIDTH;
@@ -664,6 +807,7 @@ function drawStagePreview(miniCanvas, stage) {
   mctx.save();
   mctx.scale(sx, sy);
   drawThemedBackdrop(mctx, stage, 0);
+  drawParallaxDepth(mctx, stage, 0);
   for (const p of stage.platforms) {
     if (p.type === "floor") {
       mctx.fillStyle = stage.floorFill || "#202532";
@@ -4062,6 +4206,7 @@ function getDecor(idx) {
 function drawArena() {
   const stage = getCurrentStage();
   drawThemedBackdrop(ctx, stage, timeElapsed);
+  drawParallaxDepth(ctx, stage, timeElapsed);
 
   for (const p of stage.platforms) {
     if (p.type === "floor") {
@@ -4148,6 +4293,8 @@ function drawArena() {
       }
     }
   }
+
+  drawArenaForeground(ctx, stage, timeElapsed);
 
   const vignette = ctx.createRadialGradient(
     VIEW_WIDTH / 2, VIEW_HEIGHT / 2, VIEW_HEIGHT * 0.45,
