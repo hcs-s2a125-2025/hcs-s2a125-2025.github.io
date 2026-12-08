@@ -4276,8 +4276,8 @@ function drawPrismaticGuard(targetCtx, x, y, radius, elapsed, alpha = 1, mode = 
   targetCtx.lineWidth = 1.8;
   targetCtx.beginPath();
   if (mode === "front") {
-    const start = facing > 0 ? -Math.PI * 0.72 : Math.PI * 0.28;
-    const end = facing > 0 ? Math.PI * 0.72 : Math.PI * 1.72;
+    const start = facing > 0 ? -Math.PI * 0.38 : Math.PI * 0.62;
+    const end = facing > 0 ? Math.PI * 0.38 : Math.PI * 1.38;
     targetCtx.arc(0, 0, radius, start, end);
   } else {
     targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
@@ -4292,7 +4292,7 @@ function drawPrismaticGuard(targetCtx, x, y, radius, elapsed, alpha = 1, mode = 
 
   const count = mode === "front" ? 5 : pieces;
   const startAngle = mode === "front"
-    ? (facing > 0 ? -Math.PI * 0.68 : Math.PI * 0.32)
+    ? (facing > 0 ? -Math.PI * 0.38 : Math.PI * 0.62)
     : -Math.PI / 2;
   const span = mode === "front" ? Math.PI * 1.36 : Math.PI * 2;
   for (let i = 0; i < count; i++) {
