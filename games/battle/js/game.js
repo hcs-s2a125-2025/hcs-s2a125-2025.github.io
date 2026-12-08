@@ -1165,7 +1165,6 @@ function isSpecialActive(f) {
     f.barrierTimer > 0 ||
     f.counterTimer > 0 ||
     f.stealthTimer > 0 ||
-    f.counterTimer > 0 ||
     f.dashStrikeTimer > 0 ||
     f.meteorSlamActive ||
     f.mindChargeTimer > 0 ||
@@ -5575,9 +5574,30 @@ let lastTime = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-  update(dt);
-  render();
-  requestAnimationFrame(loop);
+  try {
+    update(dt);
+    render();
+  } catch (error) {
+    // 1フレームの例外で requestAnimationFrame が止まり、画面全体が固まるのを防ぐ。
+    console.error("[BattleArena] frame error; recovered", error);
+    pulses = [];
+    shockwaves = [];
+    particles = [];
+    impactFlashes = [];
+    for (const fighter of fighters) {
+      if (fighter.meteorSlamActive) {
+        fighter.meteorSlamActive = false;
+        fighter.meteorSlamTimer = 0;
+        fighter.vy = Math.min(fighter.vy || 0, 360);
+        if (fighter.pendingSpecialCooldown > 0) {
+          fighter.specialCooldown = fighter.pendingSpecialCooldown;
+          fighter.pendingSpecialCooldown = 0;
+        }
+      }
+    }
+  } finally {
+    requestAnimationFrame(loop);
+  }
 }
 
 window.addEventListener("keydown", (e) => {
