@@ -3626,6 +3626,10 @@ function update(dt) {
         } else if (pl.style === "mecha_missile") {
           spawnParticles(pl.x, GROUND_Y, 12, "#ff9f1c");
           spawnParticles(pl.x, GROUND_Y, 6, "#ff5c8a");
+        } else if (pl.style === "zigzag_spring") {
+          spawnImpactFlash(pl.x, GROUND_Y - 4, "#d9a8ff", 42, 0.18);
+          spawnParticles(pl.x, GROUND_Y - 4, 12, "#c77dff");
+          spawnParticles(pl.x, GROUND_Y - 4, 6, "#ffd166");
         } else if (pl.style === "snowball") {
           spawnParticles(pl.x, GROUND_Y - 4, 14, "#f7fdff");
           spawnParticles(pl.x, GROUND_Y - 4, 8, "#a8e5ff");
@@ -3744,6 +3748,13 @@ function update(dt) {
               const effectLabel = pl.alienEffectId === "impact" ? "🔴 IMPACT!" : pl.alienEffectId === "chill" ? "🔵 CHILL!" : pl.alienEffectId === "slow" ? "🟢 SLOW!" : "🟣 CONTROL!";
               spawnPopup(target.x + target.w / 2, target.y - 26, effectLabel, pl.color);
               spawnParticles(pl.x, pl.y, 12, pl.color);
+            }
+            if (pl.style === "zigzag_spring") {
+              // 命中位置に大きなリング・火花・短いHIT表示を出し、当たったことを明確化。
+              spawnImpactFlash(tcx, tcy, "#d9a8ff", 58, 0.22);
+              spawnParticles(pl.x, pl.y, 16, "#c77dff");
+              spawnParticles(pl.x, pl.y, 8, "#ffffff");
+              spawnPopup(tcx, target.y - 30, "HIT!", "#e9c9ff");
             }
             if (pl.impactBurstRadius > 0 || pl.slimePoolDuration > 0) {
               spawnProjectileImpact(pl, pl.x, pl.y, target.id);
@@ -5148,61 +5159,70 @@ function drawPulsesAndParticles() {
 
     } else if (pl.style === "zigzag_spring") {
       const r = pl.radius;
-      const spin = (pl.age || 0) * 9;
+      const spin = (pl.age || 0) * 11;
       ctx.rotate(angle + spin);
-      // 風槍のような細長い回転シルエットと短い残像。
-      const tail = ctx.createLinearGradient(-r * 2.7, 0, r * 1.2, 0);
+
+      // 飛翔方向をはっきり見せる太い風の尾。
+      const tail = ctx.createLinearGradient(-r * 3.4, 0, r * 0.4, 0);
       tail.addColorStop(0, "rgba(156,98,232,0)");
-      tail.addColorStop(0.55, "rgba(156,98,232,0.2)");
-      tail.addColorStop(1, "rgba(233,201,255,0.7)");
+      tail.addColorStop(0.45, "rgba(156,98,232,0.18)");
+      tail.addColorStop(1, "rgba(233,201,255,0.82)");
       ctx.fillStyle = tail;
       ctx.beginPath();
-      ctx.moveTo(-r * 2.7, -r * 0.34);
-      ctx.quadraticCurveTo(-r * 0.8, -r * 0.1, r * 1.15, -r * 0.18);
-      ctx.lineTo(r * 1.15, r * 0.18);
-      ctx.quadraticCurveTo(-r * 0.8, r * 0.1, -r * 2.7, r * 0.34);
+      ctx.moveTo(-r * 3.4, -r * 0.72);
+      ctx.lineTo(-r * 0.35, -r * 0.48);
+      ctx.lineTo(r * 0.7, -r * 0.22);
+      ctx.lineTo(r * 0.7, r * 0.22);
+      ctx.lineTo(-r * 0.35, r * 0.48);
+      ctx.lineTo(-r * 3.4, r * 0.72);
       ctx.closePath();
       ctx.fill();
 
-      // 回転コイルを立体感のある楕円リングで表現。
-      ctx.shadowColor = "rgba(199,125,255,0.7)";
-      ctx.shadowBlur = 8;
-      for (let k = 0; k < 4; k++) {
-        const t = k / 3;
-        const x = -r * 0.95 + t * r * 1.8;
-        ctx.strokeStyle = k % 2 ? "#e9c9ff" : "#9c62e8";
-        ctx.lineWidth = Math.max(2, r * 0.13);
-        ctx.beginPath();
-        ctx.ellipse(x, Math.sin(spin + k * 1.2) * r * 0.12, r * 0.3, r * 0.68, spin * 0.12 + k * 0.12, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      // 実際の弾半径を明るい輪郭で表示し、弾の位置とサイズを読みやすくする。
+      ctx.shadowColor = "#d9a8ff";
+      ctx.shadowBlur = 15;
+      ctx.fillStyle = "rgba(128,55,210,0.92)";
+      ctx.strokeStyle = "#fff3ff";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // 中心の明るい芯。
-      const core = ctx.createRadialGradient(-r * 0.18, -r * 0.2, 1, 0, 0, r * 0.62);
+      // 輪郭内の金色セグメントは回転し、弾の存在を遠目でも示す。
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = "round";
+      for (let k = 0; k < 3; k++) {
+        const a = spin + k * (Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.78, a, a + 0.72);
+        ctx.stroke();
+      }
+
+      // 中央の白いコアを大きめにして、ヒット判定の中心を明確化。
+      const core = ctx.createRadialGradient(-r * 0.22, -r * 0.25, 1, 0, 0, r * 0.68);
       core.addColorStop(0, "#ffffff");
-      core.addColorStop(0.38, "#f1c8ff");
+      core.addColorStop(0.34, "#fff6ff");
+      core.addColorStop(0.7, "#e4baff");
       core.addColorStop(1, "#8b45d6");
       ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.ellipse(0, 0, r * 0.58, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
       ctx.fill();
 
-      // 先端の金色スプリングノーズと後方の風切り線。
+      // 前方の矢印型ノーズ。向きが分かるよう金色で強調。
       ctx.fillStyle = "#ffd166";
+      ctx.strokeStyle = "#fff8df";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(r * 1.25, 0);
-      ctx.lineTo(r * 0.85, -r * 0.25);
-      ctx.lineTo(r * 0.85, r * 0.25);
+      ctx.moveTo(r * 1.38, 0);
+      ctx.lineTo(r * 0.72, -r * 0.42);
+      ctx.lineTo(r * 0.84, 0);
+      ctx.lineTo(r * 0.72, r * 0.42);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.8)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-r * 1.35, -r * 0.8);
-      ctx.lineTo(-r * 1.85, -r * 1.05);
-      ctx.moveTo(-r * 1.45, r * 0.65);
-      ctx.lineTo(-r * 1.95, r * 0.9);
       ctx.stroke();
 
     } else if (pl.style === "dizzy_bubble") {
