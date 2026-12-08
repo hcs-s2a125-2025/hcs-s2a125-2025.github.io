@@ -2999,13 +2999,19 @@ function stepFighter(f, input, dt, platforms) {
             y: slamCy,
             maxRadius: f.def.slamShockwaveRadius,
             radius: 14,
-            life: 0.24,
-            maxLife: 0.24,
-            color: "#c77dff",
+            life: 0.48,
+            maxLife: 0.48,
+            color: "#f0cf9d",
+            style: "dust_slam",
             knockVx: 450,
             hitIds: new Set()
           });
-          spawnParticles(slamCx, slamCy, 16, "#c77dff");
+          // 砂埃の衝撃、短く強い画面揺れ。攻撃判定・威力は従来のまま。
+          triggerScreenShake(0.32, 9);
+          spawnImpactFlash(slamCx, slamCy, "#f0cf9d", 105, 0.34);
+          spawnParticles(slamCx, slamCy, 28, "#c7b08e");
+          spawnParticles(slamCx, slamCy, 20, "#8b765f");
+          spawnParticles(slamCx, slamCy, 12, "#f0cf9d");
         }
         f.vy = 0;
         f.onGround = true;
@@ -4863,15 +4869,92 @@ function drawPulsesAndParticles() {
     ctx.font='24px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("🫂",(tug.x1+tug.x2)/2,(tug.y1+tug.y2)/2-18); ctx.restore();
   }
   for (const sw of shockwaves) {
-    const lifeRatio = Math.max(0, sw.life / sw.maxLife);
-    const alpha = Math.min(1, lifeRatio / 0.35);
+    const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+    const alpha = Math.max(0, 1 - progress);
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = sw.color;
-    ctx.lineWidth = sw.maxRadius >= 130 ? 6 : 3.5;
-    ctx.beginPath();
-    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-    ctx.stroke();
+    if (sw.style === "dust_slam") {
+      const radius = sw.radius;
+      ctx.translate(sw.x, sw.y);
+      ctx.scale(1, 0.42);
+
+      // Wide, uneven dust skirt that expands across the floor.
+      const dust = ctx.createRadialGradient(0, 0, radius * 0.48, 0, 0, radius * 1.12);
+      dust.addColorStop(0, "rgba(190,164,127,0)");
+      dust.addColorStop(0.58, `rgba(177,151,116,${0.32 * alpha})`);
+      dust.addColorStop(0.82, `rgba(123,103,81,${0.46 * alpha})`);
+      dust.addColorStop(1, "rgba(100,83,65,0)");
+      ctx.fillStyle = dust;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 1.12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Broken, irregular shockwave rim rather than a perfect UI-like circle.
+      for (let ring = 0; ring < 2; ring++) {
+        ctx.globalAlpha = alpha * (ring === 0 ? 0.9 : 0.48);
+        ctx.strokeStyle = ring === 0 ? "#e6d0ad" : "#806b53";
+        ctx.lineWidth = ring === 0 ? 8 * (1 - progress * 0.35) : 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const a = i / 40 * Math.PI * 2;
+          const irregular = 1 + Math.sin(a * 5 + 0.7) * 0.045 + Math.sin(a * 11 + 1.8) * 0.025;
+          const rr = radius * (ring === 0 ? 1 : 0.78) * irregular;
+          const x = Math.cos(a) * rr;
+          const y = Math.sin(a) * rr;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // Dust puffs roll outward and lift slightly from the ground.
+      ctx.globalAlpha = alpha * 0.72;
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * Math.PI * 2;
+        const wobble = 0.78 + 0.12 * Math.sin(i * 2.7);
+        const distance = radius * wobble;
+        const lift = progress * (18 + (i % 4) * 7);
+        const puffR = (10 + (i % 5) * 3) * (0.65 + progress * 0.5);
+        const px = Math.cos(a) * distance;
+        const py = Math.sin(a) * distance - lift;
+        ctx.fillStyle = i % 3 === 0 ? "#d6c09d" : i % 3 === 1 ? "#a99475" : "#75634e";
+        ctx.beginPath();
+        ctx.arc(px, py, puffR, 0, Math.PI * 2);
+        ctx.arc(px + Math.cos(a + 0.6) * puffR * 0.65, py - puffR * 0.35, puffR * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Small chunks kick out from the impact, then fall away.
+      if (progress < 0.82) {
+        ctx.globalAlpha = alpha;
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * Math.PI * 2 + 0.18;
+          const travel = radius * (0.18 + progress * 0.85) * (0.72 + (i % 4) * 0.12);
+          const px = Math.cos(a) * travel;
+          const py = Math.sin(a) * travel - progress * (38 + (i % 5) * 13);
+          const size = 3 + (i % 4) * 1.5;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(a + progress * (i % 2 ? 3 : -3));
+          ctx.fillStyle = i % 2 ? "#8b765f" : "#d8c09b";
+          ctx.beginPath();
+          ctx.moveTo(-size, -size * 0.55);
+          ctx.lineTo(size * 1.25, -size * 0.25);
+          ctx.lineTo(size * 0.45, size);
+          ctx.lineTo(-size * 0.8, size * 0.35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    } else {
+      const lifeRatio = Math.max(0, sw.life / sw.maxLife);
+      ctx.globalAlpha = Math.min(1, lifeRatio / 0.35);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = sw.maxRadius >= 130 ? 6 : 3.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
