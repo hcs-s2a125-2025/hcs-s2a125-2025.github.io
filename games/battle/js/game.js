@@ -996,6 +996,9 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     teddyGuardTimer: 0,
     warpBeacon: null,
     atlasPin: null,
+    webAnchor: null,
+    webSwingTimer: 0,
+    webSwingTarget: null,
     squashX: 1,
     squashY: 1,
     animTime: 0,
@@ -1087,6 +1090,9 @@ function finishMatch(winner, reason) {
     f.pulseChargeTime = 0;
     f.warpBeacon = null;
     f.atlasPin = null;
+    f.webAnchor = null;
+    f.webSwingTimer = 0;
+    f.webSwingTarget = null;
   }
   triggerScreenShake(0.38, 12);
   if (winner) {
@@ -1145,7 +1151,8 @@ function showResultOverlay() {
 function isSpecialActive(f) {
   return (
     f.bandageChangeTimer > 0 ||
-    f.barrierTimer > 0 ||
+    f.webSwingTimer > 0 ||
+    f.barrierTimer > 0,
     f.stealthTimer > 0 ||
     f.dashStrikeTimer > 0 ||
     f.meteorSlamActive ||
@@ -1175,6 +1182,9 @@ function formatSpBadge(f, keyHint) {
   }
   if (f.warpBeacon) {
     return `<span class="sp-badge active">${keyHint} 🈁ワープOK</span>`;
+  }
+  if (f.webAnchor) {
+    return `<span class="sp-badge active">${keyHint} 🧵スイングOK</span>`;
   }
   if (f.atlasPin) {
     return `<span class="sp-badge active">${keyHint} 📍起爆OK</span>`;
@@ -1405,6 +1415,17 @@ function triggerPulse(fighter, chargeRatio = 0) {
   );
 
   const style = fighter.def.projectileStyle || "mega_wave";
+  if (style === "web_needle") {
+    pulses.push({
+      ownerId: fighter.id, playerColor: fighter.accentColor, style,
+      x: cx + fighter.facing * 24, y: cy,
+      vx: fighter.facing * 650, vy: 0, dir: fighter.facing,
+      radius: 9, damage: 1, knockVx: 300,
+      life: 1.2, maxLife: 1.2, age: 0, color: "#d9e2ec"
+    });
+    spawnParticles(cx + fighter.facing * 24, cy, 4, "#d9e2ec");
+    return;
+  }
   if (fighter.def.attackLockDuration) fighter.attackLockTimer = fighter.def.attackLockDuration;
   const isBullet = style === "bullet";
   const isArcProjectile = style === "snowball" || style === "candy";
@@ -1676,7 +1697,30 @@ function triggerSpecialAction(fighter) {
   const cy = fighter.y + fighter.h / 2;
   Sound.sfx("special");
 
-  if (type === "bank_shot") {
+  if (type === "web_swing") {
+    const anchor = fighter.webAnchor;
+    if (!anchor) {
+      spawnPopup(cx, cy - 28, "🧵 糸を刺して！", "#d9e2ec");
+      return;
+    }
+    const dx = anchor.x - cx;
+    const dy = anchor.y - cy;
+    const distance = Math.max(1, Math.hypot(dx, dy));
+    fighter.webSwingTarget = { x: anchor.x, y: anchor.y };
+    fighter.webSwingTimer = Math.min(0.55, Math.max(0.16, distance / 900));
+    fighter.vx = dx / distance * 900;
+    fighter.vy = dy / distance * 900;
+    fighter.webAnchor = null;
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      if (pulses[i].ownerId === fighter.id && pulses[i].style === "web_needle" && pulses[i].anchored) pulses.splice(i, 1);
+    }
+    fighter.squashX = 0.78;
+    fighter.squashY = 1.28;
+    spawnPopup(cx, cy - 30, "🧵 SWING!", "#d9e2ec");
+    spawnParticles(cx, cy, 14, "#d9e2ec");
+    Sound.sfx("special");
+  } else if (type === "bank_shot") {
     fighter.specialCooldown = fighter.def.specialCooldown;
     pulses.push({ ownerId: fighter.id, playerColor: fighter.accentColor, style: "bank_shot_ball",
       x: cx + fighter.facing * 26, y: cy, vx: fighter.facing * 650, vy: -45,
@@ -2569,7 +2613,7 @@ function stepFighter(f, input, dt, platforms) {
   }
 
   if (f.candySpeedTimer > 0) f.candySpeedTimer = Math.max(0, f.candySpeedTimer - dt);
-  if (!isSpecialActive(f) && !f.warpBeacon && !f.atlasPin && f.specialCooldown > 0) {
+  if (!isSpecialActive(f) && !f.warpBeacon && !f.atlasPin && !f.webAnchor && f.specialCooldown > 0) {
     f.specialCooldown = Math.max(0, f.specialCooldown - dt * (f.gear.specialCooldownRate || 1));
   }
 
@@ -2644,7 +2688,29 @@ function stepFighter(f, input, dt, platforms) {
   const chillSpeedFactor = f.chillTimer > 0 ? 0.48 : 1.0;
   const slimeSpeedFactor = f.slowTimer > 0 ? 0.66 : 1.0;
 
-  if (f.dashStrikeTimer > 0) {
+  if (f.webSwingTimer > 0) {
+    f.webSwingTimer = Math.max(0, f.webSwingTimer - dt);
+    const target = f.webSwingTarget;
+    if (target) {
+      const dx = target.x - (f.x + f.w / 2);
+      const dy = target.y - (f.y + f.h / 2);
+      const distance = Math.hypot(dx, dy);
+      if (distance <= 30 || f.webSwingTimer <= 0) {
+        f.webSwingTimer = 0;
+        f.webSwingTarget = null;
+        f.vx *= 0.45;
+        f.vy *= 0.45;
+      } else {
+        f.vx = dx / distance * 900;
+        f.vy = dy / distance * 900;
+      }
+    } else {
+      f.webSwingTimer = 0;
+    }
+    input.left = false;
+    input.right = false;
+    input.jumpPressed = false;
+  } else if (f.dashStrikeTimer > 0) {
     f.dashStrikeTimer = Math.max(0, f.dashStrikeTimer - dt);
     f.vx = f.facing * f.def.dashSpeed * chillSpeedFactor * slimeSpeedFactor;
     if (Math.random() < 0.7) {
@@ -3033,6 +3099,17 @@ function update(dt) {
     for (let i = pulses.length - 1; i >= 0; i--) {
       const pl = pulses[i];
       pl.age = (pl.age || 0) + dt;
+      if (pl.anchored) {
+        pl.life -= dt;
+        const owner = fighters.find((f) => f.id === pl.ownerId);
+        if (owner?.webAnchor) owner.webAnchor.life = pl.life;
+        if (pl.life <= 0) {
+          if (owner?.webAnchor) owner.webAnchor = null;
+          pulses.splice(i, 1);
+          updateHud();
+        }
+        continue;
+      }
       if (pl.style === "snowball" && Math.random() < 0.24) {
         spawnParticles(pl.x - pl.vx * 0.018, pl.y - pl.vy * 0.018, 1, Math.random() < 0.5 ? "#f7fdff" : "#a8e5ff");
       }
@@ -3211,7 +3288,18 @@ function update(dt) {
             pl.x += Math.sign(pl.vx) * (hitR + 5);
             spawnParticles(pl.x, pl.y, 5, pl.color);
           } else {
-            if (pl.style === "joker_card" && !pl.isSubCard) {
+            if (pl.style === "web_needle") {
+              const owner = fighters.find((f) => f.id === pl.ownerId);
+              pl.anchored = true;
+              pl.vx = 0;
+              pl.vy = 0;
+              pl.life = 2.8;
+              pl.maxLife = 2.8;
+              if (owner) owner.webAnchor = { x: pl.x, y: pl.y, life: pl.life };
+              spawnParticles(pl.x, pl.y, 8, "#d9e2ec");
+              spawnPopup(pl.x, pl.y - 20, "🧵 ANCHOR", "#d9e2ec");
+              updateHud();
+            } else if (pl.style === "joker_card" && !pl.isSubCard) {
               triggerJokerBurst(pl.ownerId, pl.playerColor, pl.x, pl.y, pl.dir);
             } else if (pl.style === "poop_bomb") {
               shockwaves.push({
@@ -3239,6 +3327,7 @@ function update(dt) {
         }
       }
       if (hitWall) {
+        if (pl.anchored) continue;
         pulses.splice(i, 1);
         continue;
       }
@@ -4248,6 +4337,25 @@ function drawFighters() {
 }
 
 function drawPulsesAndParticles() {
+  for (const f of fighters) {
+    if (!f.webAnchor) continue;
+    ctx.save();
+    ctx.strokeStyle = f.accentColor;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.setLineDash([7, 4]);
+    ctx.beginPath();
+    ctx.moveTo(f.x + f.w / 2, f.y + f.h / 2);
+    ctx.quadraticCurveTo(
+      (f.x + f.w / 2 + f.webAnchor.x) / 2,
+      (f.y + f.h / 2 + f.webAnchor.y) / 2 - 18,
+      f.webAnchor.x, f.webAnchor.y
+    );
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
   for (const sm of slotMachines) {
     const shakeX = (Math.random() - 0.5) * 6;
     const pulseScale = 1.05 + Math.sin(timeElapsed * 42) * 0.14;
@@ -4393,7 +4501,20 @@ function drawPulsesAndParticles() {
     ctx.translate(pl.x, pl.y);
     ctx.globalAlpha = alpha;
 
-    if (pl.style === "alien_laser") {
+    if (pl.style === "web_needle") {
+      ctx.rotate(angle);
+      ctx.strokeStyle = pl.color || "#d9e2ec";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, 5);
+      ctx.lineTo(10, -5);
+      ctx.lineTo(3, 8);
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pl.style === "alien_laser") {
       ctx.rotate(angle);
       const r = pl.radius;
       const tailLen = r * 12;
