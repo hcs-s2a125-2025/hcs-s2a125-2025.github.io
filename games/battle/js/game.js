@@ -1166,6 +1166,7 @@ function isSpecialActive(f) {
     f.barrierTimer > 0 ||
     f.counterTimer > 0,
     f.stealthTimer > 0 ||
+    f.counterTimer > 0 ||
     f.dashStrikeTimer > 0 ||
     f.meteorSlamActive ||
     f.mindChargeTimer > 0 ||
