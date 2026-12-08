@@ -1420,7 +1420,7 @@ function triggerPulse(fighter, chargeRatio = 0) {
       ownerId: fighter.id, playerColor: fighter.accentColor, style,
       x: cx + fighter.facing * 24, y: cy - 4,
       vx: fighter.facing * 560, vy: -390, gravity: 900, dir: fighter.facing,
-      radius: 9, damage: 1, knockVx: 300,
+      radius: 5, damage: 1, knockVx: 300,
       life: 2.4, maxLife: 2.4, age: 0, color: "#d9e2ec"
     });
     spawnParticles(cx + fighter.facing * 24, cy, 4, "#d9e2ec");
@@ -4566,15 +4566,15 @@ function drawPulsesAndParticles() {
     if (pl.style === "web_needle") {
       ctx.rotate(angle);
       ctx.strokeStyle = pl.color || "#d9e2ec";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-10, 5);
-      ctx.lineTo(10, -5);
-      ctx.lineTo(3, 8);
+      ctx.moveTo(-6, 3);
+      ctx.lineTo(6, -3);
+      ctx.lineTo(2, 5);
       ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (pl.style === "alien_laser") {
       ctx.rotate(angle);
