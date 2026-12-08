@@ -5120,23 +5120,84 @@ function drawPulsesAndParticles() {
     } else if (pl.style === "ice_crystal") {
       ctx.rotate(angle);
       const r = pl.radius;
-      ctx.fillStyle = "#70e4ff";
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
+      const age = pl.age || 0;
+
+      // Frostcrystal Dart風：氷の光核、鋭い結晶先端、後方へ伸びる霜の尾。
+      // Three.js/WebGLの素材をそのまま組み込まず、既存Canvas描画へ軽量移植。
+      const glow = ctx.createRadialGradient(-r * 0.1, 0, r * 0.08, -r * 0.1, 0, r * 1.65);
+      glow.addColorStop(0, "rgba(226,252,255,0.95)");
+      glow.addColorStop(0.32, "rgba(112,228,255,0.52)");
+      glow.addColorStop(1, "rgba(65,171,225,0)");
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.moveTo(r * 1.25, 0);
-      ctx.lineTo(0, -r * 0.55);
-      ctx.lineTo(-r * 1.1, 0);
-      ctx.lineTo(0, r * 0.55);
+      ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 霜の尾を数本の細い結晶線で表現。
+      ctx.globalAlpha *= 0.72;
+      ctx.strokeStyle = "#b9f5ff";
+      ctx.lineWidth = Math.max(1.2, r * 0.11);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.25, 0);
+      ctx.lineTo(-r * 1.9, -r * 0.32);
+      ctx.moveTo(-r * 0.35, 0);
+      ctx.lineTo(-r * 1.55, r * 0.48);
+      ctx.moveTo(-r * 0.55, -r * 0.12);
+      ctx.lineTo(-r * 1.15, -r * 0.78);
+      ctx.moveTo(-r * 0.55, r * 0.12);
+      ctx.lineTo(-r * 1.05, r * 0.72);
+      ctx.stroke();
+      ctx.globalAlpha /= 0.72;
+
+      // 外側の透明氷片。
+      ctx.fillStyle = "rgba(143,239,255,0.82)";
+      ctx.strokeStyle = "rgba(240,255,255,0.95)";
+      ctx.lineWidth = Math.max(1.2, r * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(r * 1.48, 0);
+      ctx.lineTo(r * 0.22, -r * 0.72);
+      ctx.lineTo(-r * 0.68, -r * 0.25);
+      ctx.lineTo(-r * 0.28, 0);
+      ctx.lineTo(-r * 0.68, r * 0.25);
+      ctx.lineTo(r * 0.22, r * 0.72);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
+      // 明暗の異なる面で、矢じり型の結晶に見せる。
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
       ctx.beginPath();
-      ctx.moveTo(-r * 0.25, -r * 0.72);
-      ctx.lineTo(r * 0.25, r * 0.72);
-      ctx.moveTo(-r * 0.25, r * 0.72);
-      ctx.lineTo(r * 0.25, -r * 0.72);
+      ctx.moveTo(r * 1.48, 0);
+      ctx.lineTo(r * 0.18, -r * 0.16);
+      ctx.lineTo(-r * 0.42, -r * 0.25);
+      ctx.lineTo(r * 0.2, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(45,151,207,0.72)";
+      ctx.beginPath();
+      ctx.moveTo(r * 0.2, 0);
+      ctx.lineTo(r * 0.22, r * 0.72);
+      ctx.lineTo(-r * 0.68, r * 0.25);
+      ctx.closePath();
+      ctx.fill();
+
+      // 中心の白い霜晶と、細い六角形の光輪。
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.18, 0, r * 0.36, r * 0.22, Math.sin(age * 10) * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(224,252,255,0.9)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.48, -r * 0.38);
+      ctx.lineTo(r * 0.38, -r * 0.38);
+      ctx.lineTo(r * 0.68, 0);
+      ctx.lineTo(r * 0.38, r * 0.38);
+      ctx.lineTo(-r * 0.48, r * 0.38);
+      ctx.lineTo(-r * 0.78, 0);
+      ctx.closePath();
       ctx.stroke();
 
     } else if (pl.style === "star_shuriken") {
