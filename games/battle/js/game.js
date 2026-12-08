@@ -4479,11 +4479,6 @@ function drawFighters() {
       ctx.fillText("🤺", 0, 0);
       if (f.counterTimer > 0 || f.counterFlashTimer > 0) {
         ctx.globalAlpha = f.counterFlashTimer > 0 ? 1 : 0.95;
-        ctx.save();
-        ctx.translate(22, -8);
-        ctx.rotate(-0.55);
-        ctx.fillText("🗡️", 0, 0);
-        ctx.restore();
         if (f.counterFlashTimer > 0) ctx.fillText("✨", 32, -18);
       } else if (f.swordAttackTimer > 0) {
         const swing = Math.min(1, f.swordAttackAge / 0.16);
@@ -4509,20 +4504,12 @@ function drawFighters() {
         ctx.stroke();
         ctx.restore();
 
-        ctx.save();
-        ctx.translate(18, 2);
-        ctx.rotate(-0.95 + swing * 1.65);
-        ctx.fillText("🗡️", 22, 0);
-        ctx.restore();
+        // 剣の絵文字は描かず、斬撃の軌跡と光だけ表示する。
         ctx.globalAlpha = 0.6 * trailFade;
         ctx.font = '26px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
         ctx.fillText("✨", 48, -12);
       } else {
-        ctx.save();
-        ctx.translate(20, -2);
-        ctx.rotate(-0.55);
-        ctx.fillText("🗡️", 0, 0);
-        ctx.restore();
+        // 待機中は剣を表示しない。
       }
       ctx.restore();
     } else {
