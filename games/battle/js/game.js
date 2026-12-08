@@ -983,6 +983,7 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     rollAttackHitIds: new Set(),
     rollAngle: 0,
     meteorSlamActive: false,
+    meteorSlamTimer: 0,
     mindChargeTimer: 0,
     mindChargeMax: 0.45,
     barrierTimer: 0,
@@ -1162,7 +1163,7 @@ function isSpecialActive(f) {
     f.bandageChangeTimer > 0 ||
     f.webSwingTimer > 0 ||
     f.barrierTimer > 0 ||
-    f.counterTimer > 0,
+    f.counterTimer > 0 ||
     f.stealthTimer > 0 ||
     f.counterTimer > 0 ||
     f.dashStrikeTimer > 0 ||
@@ -2158,7 +2159,8 @@ function triggerSpecialAction(fighter) {
   } else if (type === "meteor_slam") {
     fighter.pendingSpecialCooldown = fighter.def.specialCooldown;
     fighter.meteorSlamActive = true;
-    fighter.vy = 960;
+    fighter.meteorSlamTimer = 1.25;
+    fighter.vy = Math.max(fighter.vy, 960);
     fighter.vx *= 0.2;
     fighter.squashX = 0.75;
     fighter.squashY = 1.3;
@@ -2670,6 +2672,19 @@ function stepFighter(f, input, dt, platforms) {
     }
   }
 
+  if (f.meteorSlamActive) {
+    f.meteorSlamTimer = Math.max(0, (f.meteorSlamTimer || 0) - dt);
+    if (f.meteorSlamTimer <= 0) {
+      // 急降下状態が何らかの衝突で解除されなくても、操作不能状態を残さない。
+      f.meteorSlamActive = false;
+      f.vy = Math.min(f.vy, 360);
+      if (f.pendingSpecialCooldown > 0) {
+        f.specialCooldown = f.pendingSpecialCooldown;
+        f.pendingSpecialCooldown = 0;
+      }
+    }
+  }
+
   if (f.barrierTimer > 0) {
     f.barrierTimer = Math.max(0, f.barrierTimer - dt);
     if (f.barrierTimer === 0 && f.pendingSpecialCooldown > 0) {
@@ -2848,6 +2863,7 @@ function stepFighter(f, input, dt, platforms) {
       f.onGround = false;
       if (f.meteorSlamActive) {
         f.meteorSlamActive = false;
+        f.meteorSlamTimer = 0;
         if (f.pendingSpecialCooldown > 0) {
           f.specialCooldown = f.pendingSpecialCooldown;
           f.pendingSpecialCooldown = 0;
@@ -2863,6 +2879,7 @@ function stepFighter(f, input, dt, platforms) {
       f.jumpsLeft -= 1;
       if (f.meteorSlamActive) {
         f.meteorSlamActive = false;
+        f.meteorSlamTimer = 0;
         if (f.pendingSpecialCooldown > 0) {
           f.specialCooldown = f.pendingSpecialCooldown;
           f.pendingSpecialCooldown = 0;
@@ -2970,6 +2987,7 @@ function stepFighter(f, input, dt, platforms) {
         }
         if (f.meteorSlamActive) {
           f.meteorSlamActive = false;
+          f.meteorSlamTimer = 0;
           if (f.pendingSpecialCooldown > 0) {
             f.specialCooldown = f.pendingSpecialCooldown;
             f.pendingSpecialCooldown = 0;
@@ -5104,33 +5122,56 @@ function drawPulsesAndParticles() {
       ctx.stroke();
 
     } else if (pl.style === "zigzag_spring") {
-      ctx.rotate(angle);
+      ctx.rotate(angle + (pl.age || 0) * 8);
       const r = pl.radius;
-      ctx.strokeStyle = "rgba(199,125,255,0.42)";
-      ctx.lineWidth = 2;
+      // 外側の残像と発光コアで、飛んでいるスプリング弾を読み取りやすくする。
+      ctx.shadowColor = "rgba(199,125,255,0.8)";
+      ctx.shadowBlur = 13;
+      ctx.strokeStyle = "rgba(199,125,255,0.3)";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(-r * 1.8, 0);
-      ctx.lineTo(-r * 1.15, -r * 0.55);
-      ctx.lineTo(-r * 0.55, r * 0.55);
-      ctx.lineTo(0, -r * 0.55);
-      ctx.lineTo(r * 0.55, r * 0.55);
-      ctx.lineTo(r * 1.15, -r * 0.55);
-      ctx.lineTo(r * 1.8, 0);
+      ctx.ellipse(-r * 0.35, 0, r * 1.55, r * 0.88, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = pl.color;
-      ctx.lineWidth = 3.5;
+      ctx.shadowBlur = 0;
+      // 回転するコイルを連続した螺旋状に描く。
+      ctx.strokeStyle = pl.color || "#c77dff";
+      ctx.lineWidth = Math.max(2.4, r * 0.18);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
-      ctx.moveTo(-r * 1.35, -r * 0.55);
-      ctx.lineTo(-r * 0.45, r * 0.55);
-      ctx.lineTo(r * 0.45, -r * 0.55);
-      ctx.lineTo(r * 1.35, r * 0.15);
+      for (let k = 0; k <= 18; k++) {
+        const t = k / 18;
+        const x = -r * 1.45 + t * r * 2.55;
+        const y = Math.sin(t * Math.PI * 6) * r * 0.72;
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
       ctx.stroke();
+      // 中央の圧縮エネルギー球。
+      const core = ctx.createRadialGradient(-r * 0.1, -r * 0.15, 1, 0, 0, r * 0.82);
+      core.addColorStop(0, "#ffffff");
+      core.addColorStop(0.32, "#f1c8ff");
+      core.addColorStop(1, "#8b45d6");
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // 先端の金色キャップと小さなスパーク。
       ctx.fillStyle = "#ffd166";
       ctx.beginPath();
-      ctx.arc(r * 1.35, r * 0.15, r * 0.34, 0, Math.PI * 2);
+      ctx.arc(r * 1.35, Math.sin((pl.age || 0) * 8) * r * 0.18, r * 0.28, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = "rgba(255,209,102,0.9)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.65, -r * 0.85);
+      ctx.lineTo(-r * 1.95, -r * 1.2);
+      ctx.moveTo(-r * 1.75, r * 0.7);
+      ctx.lineTo(-r * 2.05, r * 1.0);
+      ctx.stroke();
 
     } else if (pl.style === "dizzy_bubble") {
       ctx.rotate((pl.age || 0) * 10);
