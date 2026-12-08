@@ -4489,12 +4489,33 @@ function drawFighters() {
         if (f.counterFlashTimer > 0) ctx.fillText("✨", 32, -18);
       } else if (f.swordAttackTimer > 0) {
         const swing = Math.min(1, f.swordAttackAge / 0.16);
+        const trailFade = Math.sin(Math.min(1, f.swordAttackAge / 0.2) * Math.PI);
+        // Curved slash trail follows the sword's swing, with a bright edge
+        // so the direction and timing of the attack are easy to read.
+        ctx.save();
+        ctx.globalAlpha = 0.52 * trailFade;
+        ctx.strokeStyle = "#b9f3ff";
+        ctx.lineWidth = 15;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(10, 22);
+        ctx.quadraticCurveTo(42, -30, 78, 18);
+        ctx.stroke();
+        ctx.globalAlpha = 0.9 * trailFade;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(13, 19);
+        ctx.quadraticCurveTo(43, -25, 75, 17);
+        ctx.stroke();
+        ctx.restore();
+
         ctx.save();
         ctx.translate(18, 2);
         ctx.rotate(-0.95 + swing * 1.65);
         ctx.fillText("🗡️", 22, 0);
         ctx.restore();
-        ctx.globalAlpha = 0.6;
+        ctx.globalAlpha = 0.6 * trailFade;
         ctx.font = '26px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
         ctx.fillText("✨", 48, -12);
       } else {
