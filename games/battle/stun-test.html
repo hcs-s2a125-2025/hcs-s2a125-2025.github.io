@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STUN WebRTC 接続テスト</title>
+<style>
+:root{color-scheme:dark;--bg:#111513;--panel:#1b211e;--line:#39443d;--text:#e7eee8;--muted:#aab6ad;--accent:#8ab69a;--bad:#d68b83}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:28px auto;padding:0 18px}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0 0 8px}h2{font-size:1.1rem;margin:0 0 10px}.intro{color:var(--muted);margin-bottom:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:14px}.step{border:1px solid var(--line);border-radius:9px;padding:14px}
+label{display:block;font-weight:600;margin:10px 0 5px}textarea{width:100%;background:#0d100e;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px;font:13px/1.4 ui-monospace,monospace;min-height:145px;resize:vertical}
+button{background:#2a3830;color:var(--text);border:1px solid #506357;border-radius:7px;padding:9px 13px;font:inherit;cursor:pointer;margin:6px 5px 0 0}button.primary{background:#365644;border-color:#658a72}button:disabled{opacity:.45;cursor:not-allowed}
+.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}.pill.ok{color:var(--accent);border-color:#52765e}.pill.err{color:var(--bad);border-color:#754e49}
+#log{height:220px;overflow:auto;white-space:pre-wrap;background:#0d100e;border:1px solid var(--line);padding:10px;border-radius:7px;color:var(--muted);font:12px/1.5 ui-monospace,monospace}
+.note{font-size:.9rem;color:var(--muted)}.chat{display:grid;grid-template-columns:1fr auto;gap:8px}.chat input{width:100%;background:#0d100e;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px;font:inherit}
+@media(max-width:700px){.steps{grid-template-columns:1fr}.panel{padding:13px}}
+</style>
+</head>
+<body><main>
+<h1>STUN WebRTC 接続テスト</h1>
+<p class="intro">STUNサーバーを使って、2台のブラウザ間で直接通信できるか確認します。前のLANテストとは別ページです。Offer / Answerは手動でコピーして交換します。</p>
+<section class="panel">
+<div class="status"><strong>接続状態</strong><span id="status" class="pill">未接続</span><span id="candidate" class="pill">候補: 未確認</span></div>
+<p class="note">STUN: stun.l.google.com:19302（公開STUNサーバー）</p>
+<p class="note">STUNは接続候補の発見を補助します。通信を中継するTURNではありません。学校ネットワークがUDPを制限している場合、接続できないことがあります。</p>
+</section>
+<div class="steps">
+<section class="panel step">
+<h2>PC A：Offerを作る側</h2>
+<button class="primary" id="makeOffer">① Offerを作成</button>
+<label for="offer">Offer（PC Bへ渡す）</label><textarea id="offer" spellcheck="false" placeholder="Offerがここに表示されます"></textarea>
+<button id="copyOffer">Offerをコピー</button>
+<label for="answer">Answer（PC Bから受け取る）</label><textarea id="answer" spellcheck="false" placeholder="PC BのAnswerを貼り付け"></textarea>
+<button class="primary" id="applyAnswer">② Answerを設定</button>
+</section>
+<section class="panel step">
+<h2>PC B：Answerを作る側</h2>
+<label for="remoteOffer">PC AのOffer</label><textarea id="remoteOffer" spellcheck="false" placeholder="PC AのOfferを貼り付け"></textarea>
+<button class="primary" id="makeAnswer">① Offerを設定してAnswer作成</button>
+<label for="localAnswer">Answer（PC Aへ渡す）</label><textarea id="localAnswer" spellcheck="false" placeholder="Answerがここに表示されます"></textarea>
+<button id="copyAnswer">Answerをコピー</button>
+</section>
+</div>
+<section class="panel">
+<h2>データ通信テスト</h2>
+<div class="chat"><input id="message" placeholder="接続後に送信するメッセージ"><button class="primary" id="send" disabled>送信</button></div>
+<p class="note">DataChannelがOPENになれば、ブラウザ間のデータ通信も成立しています。</p>
+</section>
+<section class="panel">
+<h2>診断ログ</h2><div id="log" aria-live="polite"></div>
+<button id="reset">接続をリセット</button>
+<p class="note">候補タイプ: host＝端末のローカル候補、srflx＝STUNで得た外部向け候補、relay＝TURN中継候補。srflxが出ても接続成功を保証するものではありません。</p>
+</section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let pc = null, dc = null;
+  const status = $('status'), candidate = $('candidate'), logBox = $('log');
+  const log = message => {
+    logBox.textContent += '[' + new Date().toLocaleTimeString() + '] ' + message + '\n';
+    logBox.scrollTop = logBox.scrollHeight;
+  };
+  function setStatus(text, kind='') {
+    status.textContent = text;
+    status.className = 'pill' + (kind ? ' ' + kind : '');
+    $('send').disabled = !(dc && dc.readyState === 'open');
+  }
+  function candidateTypes(sdp) {
+    const types = [...new Set([...sdp.matchAll(/ typ (host|srflx|relay)\b/g)].map(m => m[1]))];
+    return types.length ? types.join(', ') : '候補なし';
+  }
+  function states(label) {
+    if (!pc) return;
+    log(label + ' | ICE: ' + pc.iceConnectionState + ' | PC: ' + pc.connectionState
+      + ' | Signaling: ' + pc.signalingState + ' | Gathering: ' + pc.iceGatheringState);
+  }
+  function setupChannel(channel) {
+    dc = channel;
+    dc.onopen = () => { setStatus('DataChannel接続済み', 'ok'); log('DataChannel OPEN'); };
+    dc.onclose = () => { setStatus('DataChannel切断', 'err'); log('DataChannel CLOSED'); };
+    dc.onerror = () => log('DataChannel error');
+    dc.onmessage = e => log('相手: ' + e.data);
+    if (dc.readyState === 'open') setStatus('DataChannel接続済み', 'ok');
+  }
+  function createPeer() {
+    if (pc) pc.close();
+    pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    dc = null;
+    candidate.textContent = '候補: 収集中';
+    pc.oniceconnectionstatechange = () => {
+      log('ICE: ' + pc.iceConnectionState);
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') setStatus('ICE接続成立', 'ok');
+      if (pc.iceConnectionState === 'failed') setStatus('ICE接続失敗', 'err');
+      if (pc.iceConnectionState === 'disconnected') setStatus('通信切断/不安定', 'err');
+    };
+    pc.onconnectionstatechange = () => log('PeerConnection: ' + pc.connectionState);
+    pc.onsignalingstatechange = () => log('Signaling: ' + pc.signalingState);
+    pc.onicegatheringstatechange = () => log('Gathering: ' + pc.iceGatheringState);
+    pc.ondatachannel = e => setupChannel(e.channel);
+    pc.onicecandidate = e => {
+      if (!e.candidate) {
+        const sdp = pc.localDescription ? pc.localDescription.sdp : '';
+        candidate.textContent = '候補: ' + candidateTypes(sdp);
+        log('候補収集完了: ' + candidateTypes(sdp));
+      }
+    };
+    setStatus('接続情報を作成中');
+    return pc;
+  }
+  async function waitIce(peer) {
+    if (peer.iceGatheringState === 'complete') return;
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => { cleanup(); reject(new Error('ICE候補収集タイムアウト（STUN応答なし、またはネットワーク制限の可能性）')); }, 25000);
+      const check = () => { if (peer.iceGatheringState === 'complete') { cleanup(); resolve(); } };
+      const cleanup = () => { clearTimeout(timeout); peer.removeEventListener('icegatheringstatechange', check); };
+      peer.addEventListener('icegatheringstatechange', check);
+      check();
+    });
+  }
+  function readSdp(value) {
+    let data;
+    try { data = JSON.parse(value); } catch { throw new Error('接続情報のJSON形式が正しくありません'); }
+    if (!data || !data.type || !data.sdp) throw new Error('SDPがありません');
+    return data;
+  }
+  async function copy(id) {
+    const el = $(id); el.focus(); el.select();
+    try { await navigator.clipboard.writeText(el.value); log('コピーしました'); }
+    catch { document.execCommand('copy'); log('コピーを試行しました'); }
+  }
+  $('makeOffer').onclick = async () => {
+    try {
+      const peer = createPeer();
+      setupChannel(peer.createDataChannel('stun-test'));
+      await peer.setLocalDescription(await peer.createOffer());
+      states('Offer設定後');
+      await waitIce(peer);
+      states('候補収集後');
+      $('offer').value = JSON.stringify(peer.localDescription);
+      log('Offer作成完了。PC Bへ渡してください。');
+      setStatus('Offer作成済み');
+    } catch (e) { setStatus('エラー', 'err'); log(e.message); }
+  };
+  $('makeAnswer').onclick = async () => {
+    try {
+      const peer = createPeer();
+      await peer.setRemoteDescription(readSdp($('remoteOffer').value.trim()));
+      states('Offer受信後');
+      await peer.setLocalDescription(await peer.createAnswer());
+      states('Answer設定後');
+      await waitIce(peer);
+      states('候補収集後');
+      $('localAnswer').value = JSON.stringify(peer.localDescription);
+      log('Answer作成完了。PC Aへ渡してください。');
+      setStatus('Answer作成済み');
+    } catch (e) { setStatus('エラー', 'err'); log(e.message); }
+  };
+  $('applyAnswer').onclick = async () => {
+    try {
+      if (!pc) throw new Error('先にOfferを作成してください');
+      if (pc.signalingState !== 'have-local-offer') throw new Error('Answer設定できる状態ではありません。リセットして最初からやり直してください。');
+      await pc.setRemoteDescription(readSdp($('answer').value.trim()));
+      states('Answer設定後');
+      log('Answer設定完了。ICE接続を待っています。');
+      setStatus('ICE接続待機中');
+    } catch (e) { setStatus('エラー', 'err'); log(e.message); }
+  };
+  $('copyOffer').onclick = () => copy('offer');
+  $('copyAnswer').onclick = () => copy('localAnswer');
+  $('send').onclick = () => {
+    const message = $('message').value.trim();
+    if (!message || !dc || dc.readyState !== 'open') return;
+    dc.send(message); log('自分: ' + message); $('message').value = '';
+  };
+  $('message').addEventListener('keydown', e => { if (e.key === 'Enter') $('send').click(); });
+  $('reset').onclick = () => {
+    if (pc) pc.close();
+    pc = null; dc = null;
+    ['offer','answer','remoteOffer','localAnswer'].forEach(id => $(id).value = '');
+    candidate.textContent = '候補: 未確認'; setStatus('未接続'); log('接続をリセットしました');
+  };
+  log('準備完了。STUN設定済みです。PC AでOfferを作成してください。');
+})();
+</script>
+</body>
+</html>
