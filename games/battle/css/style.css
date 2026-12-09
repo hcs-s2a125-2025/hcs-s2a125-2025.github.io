@@ -986,3 +986,402 @@ button.sub-btn:hover {
     font-size: 0.64rem;
   }
 }
+
+
+/* ==========================================================================
+   Emoji Battle Arena: restrained arena UI
+   Replaces the inherited neon palette with a dark, readable arena identity.
+   Gameplay layout and element IDs remain unchanged.
+   ========================================================================== */
+:root {
+  --arena-bg: #0b0e0f;
+  --arena-surface: #14191a;
+  --arena-surface-raised: #1b2222;
+  --arena-line: #303a38;
+  --arena-line-soft: rgba(210, 230, 220, 0.10);
+  --arena-text: #e8eee9;
+  --arena-muted: #9baaa2;
+  --arena-accent: #9fceb0;
+  --arena-accent-deep: #547b62;
+  --arena-p1: #9fceb0;
+  --arena-p2: #d7a39a;
+  --arena-gold: #d8c59a;
+}
+
+html, body {
+  background: var(--arena-bg);
+  color: var(--arena-text);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(74, 101, 84, 0.10), transparent 56%),
+    var(--arena-bg);
+}
+
+.header {
+  height: 48px;
+  padding: 0 clamp(12px, 2.2vw, 28px);
+  gap: 18px;
+  background: #101414;
+  border-bottom: 1px solid var(--arena-line);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.22);
+}
+
+h1 {
+  color: var(--arena-text);
+  font-size: 0.98rem;
+  letter-spacing: 0.06em;
+}
+
+.controls-hint {
+  color: #aab5ae;
+  font-size: 0.66rem;
+}
+
+.controls-hint kbd {
+  color: #d8e4dc;
+  background: #202726;
+  border: 1px solid #3a4641;
+  border-radius: 3px;
+}
+
+.build-info {
+  color: var(--arena-muted);
+  background: #171d1c;
+  border-color: #35413b;
+  border-radius: 5px;
+}
+.build-info code { color: var(--arena-accent); }
+.build-info:hover {
+  border-color: var(--arena-accent-deep);
+  background: #202925;
+}
+
+.hdr-btn {
+  color: var(--arena-text);
+  background: #202625;
+  border: 1px solid #3b4641;
+  border-radius: 5px;
+}
+.hdr-btn:hover {
+  background: #2a3430;
+  border-color: #657c6b;
+}
+
+.stage-viewport {
+  height: calc(100vh - 48px);
+  background:
+    linear-gradient(rgba(165, 190, 175, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 190, 175, 0.025) 1px, transparent 1px),
+    radial-gradient(ellipse at center, #171d1c 0%, #0b0e0f 72%);
+  background-size: 36px 36px, 36px 36px, auto;
+}
+
+.game-wrap {
+  border: 1px solid #3b4641;
+  border-radius: 8px;
+  background: #101414;
+  box-shadow:
+    0 0 0 5px rgba(10, 13, 13, 0.72),
+    0 24px 70px rgba(0, 0, 0, 0.62);
+}
+
+.p-hud,
+.stage-hud-pill {
+  background: rgba(17, 22, 21, 0.94);
+  border: 1px solid var(--arena-line);
+  border-radius: 6px;
+  color: var(--arena-text);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
+}
+.p1-hud {
+  border-color: rgba(159, 206, 176, 0.58);
+  color: var(--arena-p1);
+  box-shadow: none;
+}
+.p2-hud {
+  border-color: rgba(215, 163, 154, 0.58);
+  color: var(--arena-p2);
+  box-shadow: none;
+}
+.stage-hud-pill {
+  color: var(--arena-gold);
+  border-color: rgba(216, 197, 154, 0.42);
+}
+.stage-hud-pill.warn {
+  color: #e7a39a;
+  border-color: #b66d63;
+}
+.hp-hearts { color: #e29b91; }
+.wins { color: var(--arena-gold); }
+.sp-badge {
+  color: var(--arena-gold);
+  background: #29271f;
+  border-color: #62563a;
+  box-shadow: none;
+}
+.sp-badge.active {
+  color: var(--arena-accent);
+  background: #202b24;
+  border-color: #547b62;
+}
+.sp-badge.cd {
+  color: #aab5ae;
+  background: #242a28;
+  border-color: #414b46;
+}
+.assist-pill {
+  color: #c6d5ca;
+  background: #252d29;
+  border-color: #4b5c50;
+}
+
+.screen-panel {
+  z-index: 4;
+  background:
+    linear-gradient(180deg, rgba(12, 15, 15, 0.97), rgba(15, 19, 18, 0.97));
+  padding: 16px 22px;
+  gap: 10px;
+}
+.screen-title {
+  color: var(--arena-text);
+  font-size: 1.22rem;
+  letter-spacing: 0.035em;
+  text-shadow: none;
+}
+.nav-hint { color: var(--arena-muted); }
+
+.stage-card {
+  color: var(--arena-text);
+  background: #171d1c;
+  border: 1px solid #35413b;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.stage-card::before { display: none; }
+.stage-card:hover {
+  transform: translateY(-2px);
+  border-color: #758b7b;
+  background: #1d2521;
+  box-shadow: none;
+}
+.stage-card.active {
+  border-color: var(--arena-accent);
+  background: #202b24;
+  box-shadow: inset 0 0 0 1px rgba(159, 206, 176, 0.15);
+}
+.stage-mini-canvas {
+  border: 1px solid #3a4641;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.stage-card-name { color: var(--arena-accent); }
+.stage-card-desc { color: #aeb9b1; }
+
+.item-guide-bar {
+  color: #c8d2cb;
+  background: #171d1c;
+  border: 1px solid #35413b;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.item-guide-bar strong { color: #e2e8e3; }
+
+.selected-stage-banner {
+  color: var(--arena-gold);
+  background: #24241f;
+  border: 1px solid #62563a;
+  border-radius: 5px;
+}
+
+.select-columns { gap: 12px; }
+.player-panel {
+  background: #171d1c;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.player-panel.p1 {
+  border: 1px solid #4d7159;
+  box-shadow: inset 3px 0 0 #789f83;
+}
+.player-panel.p2 {
+  border: 1px solid #79564f;
+  box-shadow: inset 3px 0 0 #b17c72;
+}
+.p1 .panel-header { color: var(--arena-p1); }
+.p2 .panel-header { color: var(--arena-p2); }
+.mini-btn {
+  color: #d5ded7;
+  background: #222927;
+  border: 1px solid #414c46;
+  border-radius: 5px;
+}
+.mini-btn:hover { background: #2b3530; }
+
+.selected-preview {
+  filter: none;
+  background: #111615;
+  border: 1px solid #303a36;
+  border-radius: 6px;
+}
+
+.emoji-btn {
+  background: #111615;
+  border: 1px solid #35413b;
+  border-radius: 5px;
+}
+.emoji-btn:hover,
+.gear-btn:hover {
+  transform: translateY(-1px);
+  border-color: #899c8e;
+  box-shadow: none;
+}
+.p1 .emoji-btn.active {
+  border-color: var(--arena-p1);
+  background: #26372c;
+  box-shadow: inset 0 0 0 1px rgba(159, 206, 176, 0.16);
+}
+.p2 .emoji-btn.active {
+  border-color: var(--arena-p2);
+  background: #382925;
+  box-shadow: inset 0 0 0 1px rgba(215, 163, 154, 0.16);
+}
+
+.gear-select {
+  background: #111615;
+  border: 1px solid #35413b;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.gear-title { color: var(--arena-gold); }
+.gear-btn {
+  color: var(--arena-text);
+  background: #1c2321;
+  border: 1px solid #3b4641;
+  border-radius: 5px;
+}
+.p1 .gear-btn.active {
+  border: 1px solid var(--arena-p1);
+  background: #26372c;
+}
+.p2 .gear-btn.active {
+  border: 1px solid var(--arena-p2);
+  background: #382925;
+}
+.gear-info { color: var(--arena-muted); }
+
+.ability-box {
+  background: #111615;
+  border: 1px solid #35413b;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.ability-name { color: var(--arena-gold); }
+.ability-desc { color: #c8d2cb; }
+.special-desc { color: var(--arena-accent); }
+.stat-item { color: var(--arena-muted); }
+.stat-track { background: #303936; }
+.p1 .stat-fill { background: #88b995; }
+.p2 .stat-fill { background: #c28b80; }
+
+.assist-box {
+  background: #111615;
+  border: 1px solid #35413b;
+  border-radius: 6px;
+}
+.assist-toggle {
+  color: #cbd5ce;
+  background: #202725;
+  border: 1px solid #3b4641;
+  border-radius: 5px;
+}
+.assist-toggle:hover {
+  background: #29332d;
+  border-color: #718779;
+}
+.assist-toggle input { accent-color: #9fceb0; }
+.p2 .assist-toggle input { accent-color: #d7a39a; }
+.key-note { color: var(--arena-muted); }
+
+.start-btn {
+  color: #101713;
+  background: #a6cbb0;
+  border: 1px solid #c5dfca;
+  border-radius: 6px;
+  box-shadow: 0 3px 0 #547b62;
+}
+.start-btn:hover {
+  background: #b8d9c0;
+  filter: none;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #547b62;
+}
+.start-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #547b62;
+}
+button.sub-btn {
+  color: #dce5de;
+  background: #222927;
+  border: 1px solid #46534b;
+  border-radius: 6px;
+  box-shadow: none;
+}
+button.sub-btn:hover {
+  background: #2b3530;
+  border-color: #829687;
+  transform: translateY(-1px);
+}
+
+.result-overlay {
+  background: rgba(8, 11, 10, 0.91);
+}
+.result-overlay h2 {
+  color: var(--arena-gold);
+  text-shadow: none;
+}
+.pause-overlay h2 {
+  color: var(--arena-accent);
+}
+.result-sub {
+  color: #b7c2ba;
+  text-shadow: none;
+}
+.pause-assist-panel {
+  background: #171d1c;
+  border: 1px solid #3b4641;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.pause-assist-title { color: var(--arena-muted) !important; }
+
+@media (max-width: 780px) {
+  .header { height: 42px; }
+  .stage-viewport { height: calc(100vh - 42px); }
+  .game-wrap { border-radius: 0; }
+  .screen-panel { padding: 10px; }
+  .stage-card:hover,
+  .emoji-btn:hover,
+  .gear-btn:hover,
+  button.sub-btn:hover { transform: none; }
+}
+
+@media (max-width: 560px) {
+  .controls-hint { display: none; }
+  .header { gap: 8px; }
+  .screen-title { font-size: 1rem; }
+  .item-guide-bar { font-size: 0.66rem; gap: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-card,
+  .emoji-btn,
+  .gear-btn,
+  .start-btn,
+  button.sub-btn,
+  .hdr-btn,
+  .build-info {
+    transition: none !important;
+  }
+}
