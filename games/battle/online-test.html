@@ -64,7 +64,7 @@ textarea{min-height:145px;resize:vertical}.small{min-height:70px}button{backgrou
   const status = $('status'), candidate = $('candidate'), logBox = $('log');
   const log = message => {
     const time = new Date().toLocaleTimeString();
-    logBox.textContent += '[' + time + '] ' + message + '\\n';
+    logBox.textContent += '[' + time + '] ' + message + '\n';
     logBox.scrollTop = logBox.scrollHeight;
   };
   function setStatus(text, kind='') {
@@ -96,7 +96,7 @@ textarea{min-height:145px;resize:vertical}.small{min-height:70px}button{backgrou
     return pc;
   }
   function candidateTypes(sdp) {
-    const types = [...new Set([...sdp.matchAll(/ typ (host|srflx|relay)\\b/g)].map(m => m[1]))];
+    const types = [...new Set([...sdp.matchAll(/ typ (host|srflx|relay)\b/g)].map(m => m[1]))];
     return types.length ? types.join(', ') : '候補なし';
   }
   function setupChannel(channel) {
