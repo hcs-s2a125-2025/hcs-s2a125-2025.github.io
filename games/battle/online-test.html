@@ -95,6 +95,13 @@ textarea{min-height:145px;resize:vertical}.small{min-height:70px}button{backgrou
     setStatus('接続情報を作成中');
     return pc;
   }
+  function logPeerStates(label) {
+    if (!pc) return;
+    log(label + ' | ICE: ' + pc.iceConnectionState
+      + ' | PeerConnection: ' + pc.connectionState
+      + ' | Signaling: ' + pc.signalingState
+      + ' | Gathering: ' + pc.iceGatheringState);
+  }
   function candidateTypes(sdp) {
     const types = [...new Set([...sdp.matchAll(/ typ (host|srflx|relay)\b/g)].map(m => m[1]))];
     return types.length ? types.join(', ') : '候補なし';
@@ -133,7 +140,9 @@ textarea{min-height:145px;resize:vertical}.small{min-height:70px}button{backgrou
       const peer = createPeer();
       setupChannel(peer.createDataChannel('lan-test', {ordered:true}));
       await peer.setLocalDescription(await peer.createOffer());
+      logPeerStates('Offer設定後');
       await waitForIce(peer);
+      logPeerStates('ICE候補収集後');
       $('offer').value = JSON.stringify(peer.localDescription);
       log('Offerを作成しました。PC Bへ渡してください。');
       setStatus('Offer作成済み');
@@ -143,8 +152,11 @@ textarea{min-height:145px;resize:vertical}.small{min-height:70px}button{backgrou
     try {
       const peer = createPeer();
       await peer.setRemoteDescription(readJson($('remoteOffer').value.trim()));
+      logPeerStates('Offer受信後');
       await peer.setLocalDescription(await peer.createAnswer());
+      logPeerStates('Answer設定後');
       await waitForIce(peer);
+      logPeerStates('ICE候補収集後');
       $('localAnswer').value = JSON.stringify(peer.localDescription);
       log('Answerを作成しました。PC Aへ渡してください。');
       setStatus('Answer作成済み');
@@ -154,6 +166,7 @@ textarea{min-height:145px;resize:vertical}.small{min-height:70px}button{backgrou
     try {
       if (!pc) throw new Error('先にOfferを作成してください');
       await pc.setRemoteDescription(readJson($('answer').value.trim()));
+      logPeerStates('Answer受信後');
       log('Answerを設定しました。接続を待っています。');
       setStatus('接続待機中');
     } catch (e) { setStatus('エラー', 'err'); log(e.message); }
