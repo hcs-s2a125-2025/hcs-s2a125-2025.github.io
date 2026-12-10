@@ -3471,6 +3471,17 @@ function update(dt) {
     for (let i = pulses.length - 1; i >= 0; i--) {
       const pl = pulses[i];
       pl.age = (pl.age || 0) + dt;
+      if (pl.style === "rock_baby") {
+        const owner = fighters.find((fighter) => fighter.id === pl.ownerId);
+        if (owner) {
+          const ox = owner.x + owner.w / 2;
+          const oy = owner.y + owner.h / 2;
+          const swing = pl.age * 15;
+          pl.x = ox + owner.facing * (48 + Math.sin(swing) * 20);
+          pl.y = oy + 15 + Math.cos(swing) * 18;
+          pl.dir = owner.facing;
+        }
+      }
       if (pl.anchored) {
         pl.life -= dt;
         const owner = fighters.find((f) => f.id === pl.ownerId);
@@ -3880,6 +3891,20 @@ function update(dt) {
 
         const dist = Math.hypot(pl.x - tcx, pl.y - tcy);
         if (dist <= pl.radius + target.w * 0.5) {
+          if (pl.style === "rock_baby") {
+            pl.hitIds = pl.hitIds || new Set();
+            if (pl.hitIds.has(target.id)) continue;
+            pl.hitIds.add(target.id);
+            if (target.barrierTimer > 0 || target.teddyGuardTimer > 0) {
+              spawnParticles(pl.x, pl.y, 8, "#72efdd");
+            } else {
+              hitFighter(target, pl.x, pl.knockVx || 350, 0, pl.damage || 1);
+              if (screenMode !== "battle") return;
+              spawnPopup(tcx, target.y - 24, "🪀 HIT!", "#72efdd");
+              spawnParticles(pl.x, pl.y, 12, "#72efdd");
+            }
+            continue;
+          }
           if (pl.style === "trick_web") {
             target.slowTimer = Math.max(target.slowTimer || 0, 2.2);
             spawnPopup(tcx, target.y - 24, "🕸️ WEB!", "#c77dff");
@@ -5863,17 +5888,17 @@ function drawPulsesAndParticles() {
           const ox = owner.x + owner.w / 2;
           const oy = owner.y + owner.h / 2;
           const dir = owner.facing;
-          const topX = ox + dir * 70;
-          const topY = oy - 18;
-          const bottomX = ox + dir * 44;
-          const bottomY = oy + 48;
+          const topX = ox + dir * 70 - pl.x;
+          const topY = oy - 18 - pl.y;
+          const bottomX = ox + dir * 44 - pl.x;
+          const bottomY = oy + 48 - pl.y;
           ctx.save();
           ctx.globalAlpha = Math.min(1, pl.life / 0.18);
           ctx.strokeStyle = "#d9f7f2";
           ctx.lineWidth = 2.5;
           ctx.lineCap = "round";
           ctx.beginPath();
-          ctx.moveTo(ox + dir * 18, oy - 10);
+          ctx.moveTo(ox + dir * 18 - pl.x, oy - 10 - pl.y);
           ctx.lineTo(topX, topY);
           ctx.lineTo(bottomX, bottomY);
           ctx.closePath();
