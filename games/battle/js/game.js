@@ -1918,6 +1918,34 @@ function triggerSpecialAction(fighter) {
     fighter.squashY = 1.28;
     spawnPopup(cx, cy - 30, "🧵 SWING!", "#d9e2ec");
     spawnParticles(cx, cy, 14, "#d9e2ec");
+  } else if (type === "yoyo_rock_baby") {
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    fighter.isChargingPulse = false;
+    fighter.pulseChargeTime = 0;
+    const swingLife = 0.9;
+    pulses.push({
+      ownerId: fighter.id,
+      playerColor: fighter.accentColor,
+      style: "rock_baby",
+      x: cx + fighter.facing * 48,
+      y: cy + 16,
+      vx: 0,
+      vy: 0,
+      dir: fighter.facing,
+      radius: 15,
+      damage: 1,
+      knockVx: 350,
+      life: swingLife,
+      maxLife: swingLife,
+      age: 0,
+      hitIds: new Set(),
+      color: "#72efdd"
+    });
+    fighter.squashX = 0.88;
+    fighter.squashY = 1.12;
+    spawnPopup(cx, cy - 34, "🪀 ROCK THE BABY!", "#72efdd");
+    spawnParticles(cx + fighter.facing * 34, cy + 10, 12, "#72efdd");
+    updateHud();
   } else if (type === "bank_shot") {
     fighter.specialCooldown = fighter.def.specialCooldown;
     pulses.push({ ownerId: fighter.id, playerColor: fighter.accentColor, style: "bank_shot_ball",
@@ -5827,6 +5855,56 @@ function drawPulsesAndParticles() {
       ctx.fillStyle = "#9d4edd"; ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(-pl.radius, -pl.radius * 0.8, pl.radius * 2, pl.radius * 1.6, 4); ctx.fill(); ctx.stroke();
       ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎁", 0, 0);
+    } else if (pl.style === "yoyo" || pl.style === "rock_baby") {
+      const r = pl.radius * 0.9;
+      if (pl.style === "rock_baby") {
+        const owner = fighters.find((fighter) => fighter.id === pl.ownerId);
+        if (owner) {
+          const ox = owner.x + owner.w / 2;
+          const oy = owner.y + owner.h / 2;
+          const dir = owner.facing;
+          const topX = ox + dir * 70;
+          const topY = oy - 18;
+          const bottomX = ox + dir * 44;
+          const bottomY = oy + 48;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, pl.life / 0.18);
+          ctx.strokeStyle = "#d9f7f2";
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(ox + dir * 18, oy - 10);
+          ctx.lineTo(topX, topY);
+          ctx.lineTo(bottomX, bottomY);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(114,239,221,0.65)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(ox + dir * 18, oy - 10);
+          ctx.lineTo(pl.x, pl.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.rotate((pl.age || 0) * (pl.style === "rock_baby" ? 28 : 20));
+      ctx.fillStyle = "#72efdd";
+      ctx.strokeStyle = "#eaffff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#287f82";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.62, 0);
+      ctx.lineTo(r * 0.62, 0);
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
     } else if (pl.style === "boomerang") {
       ctx.rotate((pl.age || 0) * 18);
       ctx.strokeStyle = pl.color;
