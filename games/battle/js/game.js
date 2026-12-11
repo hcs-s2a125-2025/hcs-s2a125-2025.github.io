@@ -4202,6 +4202,8 @@ function update(dt) {
             }
           }
         }
+      } else if (hz.type === "reality_collapse") {
+        // The gravity-well pull and detonation are handled above.
       } else {
         for (const target of fighters) {
           if (target.id === hz.ownerId) continue;
