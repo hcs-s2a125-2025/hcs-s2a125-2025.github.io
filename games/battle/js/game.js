@@ -6677,8 +6677,16 @@ cpuModeToggle.addEventListener("change", () => {
   cpuMode = cpuModeToggle.checked;
   cpuDifficultySelect.disabled = !cpuMode;
   cpuP1Toggle.disabled = !cpuMode;
-  if (!cpuMode) cpuP1Toggle.checked = false;
-  cpuP1Mode = cpuMode && cpuP1Toggle.checked;
+  if (!cpuMode) {
+    cpuP1Toggle.checked = false;
+    cpuP1Mode = false;
+    if (savedP1AssistOptions) {
+      Object.assign(assistOptions.p1, savedP1AssistOptions);
+      savedP1AssistOptions = null;
+    }
+  } else {
+    cpuP1Mode = cpuP1Toggle.checked;
+  }
   if (cpuMode) {
     savedP2AssistOptions = { ...assistOptions.p2 };
     assistOptions.p2.autoFire = false;
