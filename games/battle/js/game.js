@@ -36,6 +36,7 @@ const charScreen = document.getElementById("charScreen");
 const selectedStageBanner = document.getElementById("selectedStageBanner");
 const cpuModeToggle = document.getElementById("cpuModeToggle");
 const cpuDifficultySelect = document.getElementById("cpuDifficulty");
+const cpuP1Toggle = document.getElementById("cpuP1Toggle");
 const backToStageBtn = document.getElementById("backToStageBtn");
 const startBattleBtn = document.getElementById("startBattleBtn");
 
@@ -128,7 +129,9 @@ let selectedP2 = "💩";
 let selectedGearP1 = null;
 let selectedGearP2 = null;
 let cpuMode = false;
-let cpuBrain = null;
+let cpuP1Mode = false;
+let cpuBrain = { p1: null, p2: null };
+let savedP1AssistOptions = null;
 let savedP2AssistOptions = null;
 let screenMode = "stage"; // "stage" | "char" | "battle" | "result"
 
@@ -1203,10 +1206,14 @@ function startBattle() {
   impactFlashes = [];
   screenShakeTimer = 0;
   screenShakeMagnitude = 0;
-  cpuBrain = cpuMode ? createCpuBrain(Number(cpuDifficultySelect.value) || 3) : null;
+  const cpuLevel = Number(cpuDifficultySelect.value) || 3;
+  cpuBrain = {
+    p1: cpuP1Mode ? createCpuBrain(cpuLevel) : null,
+    p2: cpuMode ? createCpuBrain(cpuLevel) : null
+  };
   fighters = [
-    createFighter("p1", "1P", selectedP1, selectedGearP1, 110, 1, "#72efdd"),
-    createFighter("p2", cpuMode ? `CPU Lv.${cpuBrain.level}` : "2P", selectedP2, selectedGearP2, VIEW_WIDTH - 110 - PLAYER_W, -1, "#ff70a6")
+    createFighter("p1", cpuP1Mode ? `CPU Lv.${cpuLevel}` : "1P", selectedP1, selectedGearP1, 110, 1, "#72efdd"),
+    createFighter("p2", cpuMode ? `CPU Lv.${cpuLevel}` : "2P", selectedP2, selectedGearP2, VIEW_WIDTH - 110 - PLAYER_W, -1, "#ff70a6")
   ];
   screenMode = "battle";
   paused = false;
@@ -3350,11 +3357,13 @@ function createCpuBrain(level) {
   };
 }
 
-function updateCpuInput(dt) {
-  if (!cpuMode || !cpuBrain || fighters.length !== 2) return;
-  const cpu = fighters[1];
-  const player = fighters[0];
-  const brain = cpuBrain;
+function updateCpuInput(dt, cpuIndex) {
+  if (fighters.length !== 2) return;
+  const cpu = fighters[cpuIndex];
+  const player = fighters[1 - cpuIndex];
+  const input = cpuIndex === 0 ? p1Input : p2Input;
+  const brain = cpuBrain[cpu.id];
+  if (!brain) return;
   const cfg = brain.config;
   const cx = cpu.x + cpu.w / 2;
   const px = player.x + player.w / 2;
@@ -3381,7 +3390,7 @@ function updateCpuInput(dt) {
 
     if (brain.level >= 2 && brain.jumpTimer <= 0 && cpu.onGround &&
         (player.y + player.h < cpu.y + cpu.h - 24 || Math.random() < cfg.jumpChance)) {
-      p2Input.jumpPressed = true;
+      input.jumpPressed = true;
       brain.jumpTimer = 1.15 + Math.random() * (1.5 - brain.level * 0.12);
     }
 
@@ -3401,7 +3410,7 @@ function updateCpuInput(dt) {
         return Math.hypot(nearX, nearY) < cpu.w + (shot.radius || 10) + 15 && t < 0.42;
       });
       if (threat && cpu.onGround && brain.jumpTimer <= 0.15) {
-        p2Input.jumpPressed = true;
+        input.jumpPressed = true;
         brain.jumpTimer = 0.85;
         if (Math.random() < 0.5) brain.moveDir = -direction;
       }
@@ -3419,29 +3428,29 @@ function updateCpuInput(dt) {
     if (brain.specialTimer <= 0 && cpu.specialCooldown <= 0 &&
         distance < (brain.level >= 4 ? 430 : 310) &&
         Math.random() < cfg.special) {
-      p2Input.specialPressed = true;
+      input.specialPressed = true;
       brain.specialTimer = 0.7 + Math.random() * 0.8;
     }
   }
 
-  p2Input.left = brain.moveDir < 0;
-  p2Input.right = brain.moveDir > 0;
+  input.left = brain.moveDir < 0;
+  input.right = brain.moveDir > 0;
   cpu.facing = direction;
 
   // 攻撃はチャージしてから離す。レベルが上がるほど狙った間合いで高威力を狙う。
   if (brain.attackTimer > 0) {
     brain.attackTimer -= dt;
-    p2Input.pulseHeld = true;
+    input.pulseHeld = true;
     if (brain.attackTimer <= 0) {
-      p2Input.pulseHeld = false;
-      p2Input.pulseReleased = true;
+      input.pulseHeld = false;
+      input.pulseReleased = true;
       brain.attackCooldown = cfg.attackGap;
     }
   } else {
-    p2Input.pulseHeld = false;
+    input.pulseHeld = false;
     if (brain.attackCooldown <= 0 && distance < 590 && cpu.pulseCooldown <= 0) {
       brain.attackTimer = cpu.def.noPulseCharge ? 0.06 : cfg.charge;
-      p2Input.pulseHeld = true;
+      input.pulseHeld = true;
     }
   }
 }
@@ -3478,7 +3487,8 @@ function update(dt) {
   for (let i=hugTugEffects.length-1;i>=0;i--) { hugTugEffects[i].life-=dt; if(hugTugEffects[i].life<=0)hugTugEffects.splice(i,1); }
   if (screenMode === "battle" && fighters.length === 2 && countdownTimer <= 0 && hitStopTimer <= 0) {
     const stage = getCurrentStage();
-    if (cpuMode) updateCpuInput(dt);
+    if (cpuP1Mode) updateCpuInput(dt, 0);
+    if (cpuMode) updateCpuInput(dt, 1);
     stepFighter(fighters[0], p1Input, dt, stage.platforms);
     stepFighter(fighters[1], p2Input, dt, stage.platforms);
     for (const fighter of fighters) updateStarCannon(fighter, dt);
@@ -6568,15 +6578,15 @@ window.addEventListener("keydown", (e) => {
   }
   if (screenMode !== "battle" || paused || countdownTimer > 0) return;
   if (code === "Enter" || code === "NumpadEnter") e.preventDefault();
-  if (code === "KeyA") p1Input.left = true;
-  if (code === "KeyD") p1Input.right = true;
-  if ((code === "KeyW" || code === "Space") && !e.repeat) p1Input.jumpPressed = true;
-  if (code === "KeyS" && !e.repeat) {
-    p1Input.pulseHeld = true;
-    p1Input.pulseReleased = false;
-  }
-  if (code === "KeyQ" && !e.repeat) {
-    p1Input.specialPressed = true;
+  if (!cpuP1Mode) {
+    if (code === "KeyA") p1Input.left = true;
+    if (code === "KeyD") p1Input.right = true;
+    if ((code === "KeyW" || code === "Space") && !e.repeat) p1Input.jumpPressed = true;
+    if (code === "KeyS" && !e.repeat) {
+      p1Input.pulseHeld = true;
+      p1Input.pulseReleased = false;
+    }
+    if (code === "KeyQ" && !e.repeat) p1Input.specialPressed = true;
   }
   if (!cpuMode) {
     if (code === "ArrowLeft") p2Input.left = true;
@@ -6594,10 +6604,10 @@ window.addEventListener("keydown", (e) => {
 
 window.addEventListener("keyup", (e) => {
   const code = e.code;
-  if (code === "KeyA") p1Input.left = false;
-  if (code === "KeyD") p1Input.right = false;
-  if (code === "KeyS") {
-    if (p1Input.pulseHeld) {
+  if (!cpuP1Mode) {
+    if (code === "KeyA") p1Input.left = false;
+    if (code === "KeyD") p1Input.right = false;
+    if (code === "KeyS" && p1Input.pulseHeld) {
       p1Input.pulseHeld = false;
       p1Input.pulseReleased = true;
     }
@@ -6666,6 +6676,9 @@ backToStageBtn.addEventListener("click", openStageScreen);
 cpuModeToggle.addEventListener("change", () => {
   cpuMode = cpuModeToggle.checked;
   cpuDifficultySelect.disabled = !cpuMode;
+  cpuP1Toggle.disabled = !cpuMode;
+  if (!cpuMode) cpuP1Toggle.checked = false;
+  cpuP1Mode = cpuMode && cpuP1Toggle.checked;
   if (cpuMode) {
     savedP2AssistOptions = { ...assistOptions.p2 };
     assistOptions.p2.autoFire = false;
@@ -6676,16 +6689,40 @@ cpuModeToggle.addEventListener("change", () => {
     savedP2AssistOptions = null;
   }
   syncAssistUI();
-  const p2Panel = p2Grid.closest(".player-panel");
-  const p2Header = p2Panel?.querySelector(".panel-header");
-  if (p2Header) p2Header.firstChild.textContent = cpuMode ? "CPUキャラクター" : "2P（矢印キー ＋ 左右クリック） ";
-  const p2Assist = p2Panel?.querySelector(".assist-box");
-  if (p2Assist) p2Assist.classList.toggle("hidden", cpuMode);
-  const p2KeyNote = p2Panel?.querySelector(".key-note");
-  if (p2KeyNote) p2KeyNote.textContent = cpuMode ? "CPUの使用キャラクター・装備を選択できます。" : "←/→: 移動 ／ ↑・右Click: 2段ジャンプ ／ ↓: 攻撃 ／ 左Click/Enter: 特殊";
-  const pauseP2Assist = pauseOverlay.querySelector(".pause-assist-col.p2");
-  if (pauseP2Assist) pauseP2Assist.classList.toggle("hidden", cpuMode);
+  updateCpuModePanels();
 });
+
+cpuP1Toggle.addEventListener("change", () => {
+  cpuP1Mode = cpuMode && cpuP1Toggle.checked;
+  if (cpuP1Mode) {
+    savedP1AssistOptions = { ...assistOptions.p1 };
+    assistOptions.p1.autoFire = false;
+    assistOptions.p1.autoAim = false;
+    assistOptions.p1.fullAuto = false;
+  } else if (savedP1AssistOptions) {
+    Object.assign(assistOptions.p1, savedP1AssistOptions);
+    savedP1AssistOptions = null;
+  }
+  syncAssistUI();
+  updateCpuModePanels();
+});
+
+function updateCpuModePanels() {
+  const p1Panel = p1Grid.closest(".player-panel");
+  const p2Panel = p2Grid.closest(".player-panel");
+  const p1Header = p1Panel?.querySelector(".panel-header");
+  const p2Header = p2Panel?.querySelector(".panel-header");
+  if (p1Header) p1Header.firstChild.textContent = cpuP1Mode ? "CPUキャラクター" : "1P（WASD ＋ Q特殊） ";
+  if (p2Header) p2Header.firstChild.textContent = cpuMode ? "CPUキャラクター" : "2P（矢印キー ＋ 左右クリック） ";
+  p1Panel?.querySelector(".assist-box")?.classList.toggle("hidden", cpuP1Mode);
+  p2Panel?.querySelector(".assist-box")?.classList.toggle("hidden", cpuMode);
+  const p1Note = p1Panel?.querySelector(".key-note");
+  const p2Note = p2Panel?.querySelector(".key-note");
+  if (p1Note) p1Note.textContent = cpuP1Mode ? "CPUの使用キャラクター・装備を選択できます。" : "A/D: 移動 ／ W・Space: ジャンプ ／ S: 攻撃 ／ Q: 特殊";
+  if (p2Note) p2Note.textContent = cpuMode ? "CPUの使用キャラクター・装備を選択できます。" : "←/→: 移動 ／ ↑・右Click: 2段ジャンプ ／ ↓: 攻撃 ／ 左Click/Enter: 特殊";
+  pauseOverlay.querySelector(".pause-assist-col.p1")?.classList.toggle("hidden", cpuP1Mode);
+  pauseOverlay.querySelector(".pause-assist-col.p2")?.classList.toggle("hidden", cpuMode);
+}
 
 startBattleBtn.addEventListener("click", startNewSeries);
 rematchBtn.addEventListener("click", startBattle);
