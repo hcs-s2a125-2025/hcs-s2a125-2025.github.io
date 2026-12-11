@@ -125,7 +125,7 @@
   $("prestige").addEventListener("click",()=>{
     if(s.points<100000)return;
     const earned=Math.max(1,Math.floor(Math.sqrt(s.points/100000)));
-    s=fresh();s.mult=1+earned*.25;s.insanity=earned;s.total=0;
+    const oldMult=s.mult;s=fresh();s.mult=oldMult*(1+earned*.25);s.insanity=earned;s.total=0;
     $("message").textContent="現実を再構築しました。倍率 ×"+s.mult.toFixed(2);
     render();save();
   });
