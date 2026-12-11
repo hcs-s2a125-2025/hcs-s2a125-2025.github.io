@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151916">
+  <meta name="description" content="🫪をクリックして、正気を失うインクリメンタルゲーム。">
+  <title>🫪 INSANE CLICKER</title>
+  <style>
+    :root{color-scheme:dark;--bg:#111512;--panel:#1a211c;--panel2:#202a23;--line:#354239;--text:#e8eee9;--muted:#9aa99e;--green:#8ac69b;--green2:#426d50;--danger:#d58c8c}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#243329 0%,var(--bg) 55%);color:var(--text);font-family:Inter,"Noto Sans JP",Meiryo,sans-serif;min-height:100vh;line-height:1.6}
+    a{color:var(--green);text-decoration:none}.wrap{width:min(1040px,calc(100% - 32px));margin:auto}
+    header{height:66px;border-bottom:1px solid #ffffff16;background:#101511bb;display:flex;align-items:center}
+    .head{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:800;letter-spacing:.04em}.back{font-size:13px;color:var(--muted)}
+    main{padding:38px 0 64px}.eyebrow{text-align:center;color:var(--green);font-size:11px;letter-spacing:.24em;font-weight:800}
+    h1{text-align:center;font-size:clamp(27px,5vw,42px);letter-spacing:.04em;margin:6px 0 0}.subtitle{text-align:center;color:var(--muted);font-size:13px;margin:3px 0 26px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.stat,.panel{background:#18201bdf;border:1px solid var(--line);border-radius:13px}
+    .stat{padding:13px 16px;text-align:center}.stat-label{font-size:11px;color:var(--muted)}.stat-value{font-size:clamp(19px,3vw,27px);font-weight:800;font-variant-numeric:tabular-nums}.stat small{font-size:11px;color:var(--muted)}
+    .layout{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.click-panel{min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden}
+    .click-panel:before{content:"";position:absolute;inset:12px;border:1px dashed #52645455;border-radius:10px;pointer-events:none}
+    .click-label{font-size:12px;color:var(--muted);letter-spacing:.12em}.big-count{font-size:clamp(27px,5vw,42px);font-weight:800;margin:4px 0 18px;font-variant-numeric:tabular-nums}
+    #clicker{border:0;background:transparent;color:inherit;font-size:clamp(115px,22vw,190px);line-height:1;cursor:pointer;filter:drop-shadow(0 10px 24px #0008);transition:transform .08s,filter .15s;z-index:1;touch-action:manipulation;user-select:none}
+    #clicker:hover{filter:drop-shadow(0 0 24px #8ac69b55)}#clicker:active{transform:scale(.91)}#clicker:focus-visible{outline:2px solid var(--green);outline-offset:8px;border-radius:20px}
+    .click-hint{color:var(--muted);font-size:12px;margin-top:17px}.float{position:absolute;pointer-events:none;color:var(--green);font-weight:900;font-size:20px;animation:rise .75s ease-out forwards;z-index:3}
+    @keyframes rise{to{transform:translateY(-85px);opacity:0}}.side{display:flex;flex-direction:column;gap:16px}.panel{padding:17px}.panel h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}.panel h2 span{font-size:11px;color:var(--muted);font-weight:400}
+    .upgrade-list{display:flex;flex-direction:column;gap:8px}.upgrade{width:100%;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;transition:border-color .15s,background .15s}
+    .upgrade:hover:not(:disabled){border-color:var(--green);background:#26362b}.upgrade:disabled{opacity:.42;cursor:not-allowed}.upgrade strong{font-size:13px}.upgrade .desc{font-size:11px;color:var(--muted)}.upgrade .cost{grid-column:2;grid-row:1/3;align-self:center;color:var(--green);font-size:12px;font-weight:800;text-align:right}
+    .insanity{height:7px;background:#303a33;border-radius:99px;overflow:hidden;margin:9px 0 5px}.insanity>div{height:100%;width:0;background:var(--green);transition:width .3s}.small{font-size:11px;color:var(--muted)}
+    .prestige{width:100%;border:1px solid #8d6e6e;background:#382727;color:#f0c6c6;border-radius:9px;padding:11px;font-weight:750;cursor:pointer}.prestige:disabled{opacity:.35;cursor:not-allowed}
+    .message{min-height:38px;color:var(--green);font-size:12px;text-align:center;margin-top:12px}.footer{margin-top:20px;text-align:center;color:#728077;font-size:11px}
+    body.mad{filter:hue-rotate(14deg)}body.mad .panel{border-color:#607c61}body.mad #clicker{animation:wobble 1.7s infinite ease-in-out}
+    @keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.03)}}
+    body.broken .subtitle{letter-spacing:.3em}body.broken .eyebrow{animation:blink .7s infinite}@keyframes blink{50%{opacity:.25}}
+    @media(max-width:720px){.layout{grid-template-columns:1fr}.click-panel{min-height:340px}.side{display:grid;grid-template-columns:1fr}.stats{gap:6px}.stat{padding:10px 5px}.stat-label{font-size:10px}}
+  </style>
+</head>
+<body>
+<header><div class="wrap head"><a class="brand" href="../../">HCS-S2A125-2025</a><a class="back" href="../../">← ホームへ戻る</a></div></header>
+<main class="wrap">
+  <div class="eyebrow" id="eyebrow">A COMPLETELY NORMAL CLICKER GAME</div>
+  <h1 id="title">🫪 INSANE CLICKER</h1>
+  <p class="subtitle" id="subtitle">何も考えずに、ただクリックしてください。</p>
+  <section class="stats" aria-label="ゲーム状況">
+    <div class="stat"><div class="stat-label">🫪 TOTAL</div><div class="stat-value" id="points">0</div><small>所持数</small></div>
+    <div class="stat"><div class="stat-label">PER SECOND</div><div class="stat-value" id="perSecond">0</div><small>自動増加</small></div>
+    <div class="stat"><div class="stat-label">PER CLICK</div><div class="stat-value" id="perClick">1</div><small>クリック獲得量</small></div>
+  </section>
+  <div class="layout">
+    <section class="panel click-panel">
+      <div class="click-label" id="clickLabel">CLICK THE 🫪</div>
+      <div class="big-count" id="mainCount">0 🫪</div>
+      <button id="clicker" aria-label="🫪をクリック">🫪</button>
+      <div class="click-hint" id="hint">クリックまたはタップで増やす</div>
+      <div class="message" id="message" aria-live="polite">正常に動作しています。</div>
+    </section>
+    <aside class="side">
+      <section class="panel"><h2>UPGRADES <span>強化する</span></h2><div class="upgrade-list" id="upgrades"></div></section>
+      <section class="panel">
+        <h2 id="insanityTitle">INSANITY LEVEL <span id="level">0</span></h2>
+        <div class="insanity"><div id="bar"></div></div><div class="small" id="insanityText">正気度: 100%</div>
+        <p class="small">🫪を集めるほど、何かがおかしくなります。</p>
+        <button class="prestige" id="prestige" disabled>現実をリセットする · 100,000 🫪</button>
+        <p class="small" id="prestigeInfo">リセットすると所持数と強化を失い、永続的な倍率を獲得します。</p>
+      </section>
+    </aside>
+  </div>
+  <div class="footer">進行状況はこのブラウザに自動保存されます。データの保証はしません。現実も同様です。</div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = n => {
+    if (n < 1000) return Math.floor(n).toLocaleString("ja-JP");
+    const units=["K","M","B","T","Qa","Qi","Sx","Sp"];
+    let i=-1; while(n>=1000 && i<units.length-1){n/=1000;i++;}
+    return n.toFixed(n<10?2:1)+units[i];
+  };
+  const defs = [
+    {id:"finger",name:"指を鍛える",desc:"クリックごとの獲得量 +1",base:15,scale:1.16,click:1},
+    {id:"thought",name:"余計な思考",desc:"毎秒 +1 🫪",base:60,scale:1.17,rate:1},
+    {id:"hand",name:"もう一本の手",desc:"クリックごとの獲得量 +5",base:180,scale:1.19,click:5},
+    {id:"factory",name:"🫪製造工場",desc:"毎秒 +8 🫪",base:600,scale:1.2,rate:8},
+    {id:"brain",name:"脳の最適化",desc:"クリックと自動生産を強化",base:3500,scale:1.23,mult:1.5},
+    {id:"void",name:"虚無との契約",desc:"毎秒 +100 🫪",base:18000,scale:1.25,rate:100},
+    {id:"reality",name:"現実の改ざん",desc:"すべての獲得量 ×2",base:100000,scale:1.3,mult:2}
+  ];
+  const fresh=()=>({points:0,owned:{},mult:1,insanity:0,total:0});
+  let s=fresh();
+  try{const saved=JSON.parse(localStorage.getItem("insane-clicker-save"));if(saved&&typeof saved.points==="number"&&saved.owned)s={...fresh(),...saved};}catch{}
+  const count=id=>s.owned[id]||0;
+  const clickPower=()=>((1+defs.reduce((v,d)=>v+(d.click||0)*count(d.id),0))*s.mult*defs.reduce((v,d)=>v*(d.mult?Math.pow(d.mult,count(d.id)):1),1));
+  const rate=()=>defs.reduce((v,d)=>v+(d.rate||0)*count(d.id),0)*s.mult*defs.reduce((v,d)=>v*(d.mult?Math.pow(d.mult,count(d.id)):1),1);
+  const cost=d=>Math.floor(d.base*Math.pow(d.scale,count(d.id)));
+  const level=()=>Math.min(10,Math.floor(Math.log10(Math.max(1,s.total+1))*1.7));
+  const names=["正常","少し変","違和感","不穏","混乱","異常","危険","崩壊","理解不能","現実の外","🫪"];
+  function save(){try{localStorage.setItem("insane-clicker-save",JSON.stringify(s));}catch{}}
+  function render(){
+    const cp=clickPower(),r=rate(),lv=level();
+    $("points").textContent=fmt(s.points);$("mainCount").textContent=fmt(s.points)+" 🫪";
+    $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
+    $("level").textContent=lv;$("bar").style.width=((s.total%100000)/1000)+"%";
+    $("insanityText").textContent="正気度: "+Math.max(0,100-lv*10)+"%";
+    $("prestige").disabled=s.points<100000;
+    $("prestige").textContent="現実をリセットする · 100,000 🫪";
+    $("upgrades").innerHTML="";
+    defs.forEach(d=>{
+      const c=cost(d),b=document.createElement("button");b.className="upgrade";b.disabled=s.points<c;
+      b.innerHTML='<strong>'+d.name+'</strong><span class="cost">'+fmt(c)+' 🫪</span><span class="desc">'+d.desc+' · 所有 '+count(d.id)+'</span>';
+      b.addEventListener("click",()=>{if(s.points<c)return;s.points-=c;s.owned[d.id]=count(d.id)+1;render();save();});$("upgrades").appendChild(b);
+    });
+    $("eyebrow").textContent=lv>=8?"THERE IS NO EXIT":lv>=4?"THIS IS NOT A NORMAL CLICKER":"A COMPLETELY NORMAL CLICKER GAME";
+    $("subtitle").textContent=lv>=9?"クリックしたのは、本当にあなたですか？":lv>=6?"もう戻れない気がします。":lv>=3?"何かがおかしい。でも気にしないで。":"何も考えずに、ただクリックしてください。";
+    $("title").textContent=lv>=10?"🫪 🫪 🫪":lv>=7?"INSANE CLICKER.EXE": "🫪 INSANE CLICKER";
+    $("clickLabel").textContent=lv>=7?"KEEP CLICKING":"CLICK THE 🫪";
+    $("hint").textContent=lv>=8?"それ以外に方法はありません":"クリックまたはタップで増やす";
+    $("message").textContent=lv>=9?"それはもうポイントではありません。":lv>=6?"大丈夫。たぶん。":lv>=3?"正常に動作している、はずです。":"正常に動作しています。";
+    document.body.classList.toggle("mad",lv>=5);document.body.classList.toggle("broken",lv>=8);
+  }
+  $("clicker").addEventListener("click",e=>{
+    const gain=clickPower();s.points+=gain;s.total+=gain;
+    const f=document.createElement("span");f.className="float";f.textContent="+"+fmt(gain);
+    const rect=$("clicker").getBoundingClientRect();f.style.left=(e.clientX?e.clientX-rect.left+rect.left:innerWidth/2)+"px";f.style.top=(e.clientY||rect.top+rect.height/2)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),800);
+    render();save();
+  });
+  $("prestige").addEventListener("click",()=>{
+    if(s.points<100000)return;
+    const earned=Math.max(1,Math.floor(Math.sqrt(s.points/100000)));
+    s=fresh();s.mult=1+earned*.25;s.insanity=earned;s.total=0;
+    $("message").textContent="現実を再構築しました。倍率 ×"+s.mult.toFixed(2);
+    render();save();
+  });
+  setInterval(()=>{const r=rate();if(r>0){const gain=r/10;s.points+=gain;s.total+=gain;render();}},100);
+  setInterval(save,5000);window.addEventListener("beforeunload",save);
+  render();
+})();
+</script>
+</body>
+</html>
