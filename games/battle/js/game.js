@@ -129,6 +129,7 @@ let selectedGearP1 = null;
 let selectedGearP2 = null;
 let cpuMode = false;
 let cpuBrain = null;
+let savedP2AssistOptions = null;
 let screenMode = "stage"; // "stage" | "char" | "battle" | "result"
 
 const p1Input = { left: false, right: false, jumpPressed: false, pulseHeld: false, pulseReleased: false, specialPressed: false };
@@ -6665,6 +6666,16 @@ backToStageBtn.addEventListener("click", openStageScreen);
 cpuModeToggle.addEventListener("change", () => {
   cpuMode = cpuModeToggle.checked;
   cpuDifficultySelect.disabled = !cpuMode;
+  if (cpuMode) {
+    savedP2AssistOptions = { ...assistOptions.p2 };
+    assistOptions.p2.autoFire = false;
+    assistOptions.p2.autoAim = false;
+    assistOptions.p2.fullAuto = false;
+  } else if (savedP2AssistOptions) {
+    Object.assign(assistOptions.p2, savedP2AssistOptions);
+    savedP2AssistOptions = null;
+  }
+  syncAssistUI();
   const p2Panel = p2Grid.closest(".player-panel");
   const p2Header = p2Panel?.querySelector(".panel-header");
   if (p2Header) p2Header.firstChild.textContent = cpuMode ? "CPUキャラクター" : "2P（矢印キー ＋ 左右クリック） ";
