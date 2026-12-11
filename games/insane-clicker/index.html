@@ -39,18 +39,18 @@
 <header><div class="wrap head"><a class="brand" href="../../">HCS-S2A125-2025</a><a class="back" href="../../">← ホームへ戻る</a></div></header>
 <main class="wrap">
   <div class="eyebrow" id="eyebrow">A COMPLETELY NORMAL CLICKER GAME</div>
-  <h1 id="title"><img class="face-icon face-title" src="./images/emoji_u1faea.svg" alt=""> INSANE CLICKER</h1>
+  <h1 id="title"><img class="face-icon face-title" src="../../assets/emoji/emoji_u1faea.svg" alt=""> INSANE CLICKER</h1>
   <p class="subtitle" id="subtitle">何も考えずに、ただクリックしてください。</p>
   <section class="stats" aria-label="ゲーム状況">
-    <div class="stat"><div class="stat-label"><img class="face-icon" src="./images/emoji_u1faea.svg" alt=""> TOTAL</div><div class="stat-value" id="points">0</div><small>所持数</small></div>
+    <div class="stat"><div class="stat-label"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt=""> TOTAL</div><div class="stat-value" id="points">0</div><small>所持数</small></div>
     <div class="stat"><div class="stat-label">PER SECOND</div><div class="stat-value" id="perSecond">0</div><small>自動増加</small></div>
     <div class="stat"><div class="stat-label">PER CLICK</div><div class="stat-value" id="perClick">1</div><small>クリック獲得量</small></div>
   </section>
   <div class="layout">
     <section class="panel click-panel">
-      <div class="click-label" id="clickLabel">CLICK THE <img class="face-icon" src="./images/emoji_u1faea.svg" alt=""></div>
-      <div class="big-count" id="mainCount">0 <img class="face-icon" src="./images/emoji_u1faea.svg" alt=""></div>
-      <button id="clicker" aria-label="🫪をクリック"><img class="face-icon" src="./images/emoji_u1faea.svg" alt="🫪"></button>
+      <div class="click-label" id="clickLabel">CLICK THE <img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt=""></div>
+      <div class="big-count" id="mainCount">0 <img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt=""></div>
+      <button id="clicker" aria-label="🫪をクリック"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="🫪"></button>
       <div class="click-hint" id="hint">クリックまたはタップで増やす</div>
       <div class="message" id="message" aria-live="polite">正常に動作しています。</div>
     </section>
@@ -59,8 +59,8 @@
       <section class="panel">
         <h2 id="insanityTitle">INSANITY LEVEL <span id="level">0</span></h2>
         <div class="insanity"><div id="bar"></div></div><div class="small" id="insanityText">正気度: 100%</div>
-        <p class="small"><img class="face-icon" src="./images/emoji_u1faea.svg" alt="">を集めるほど、何かがおかしくなります。</p>
-        <button class="prestige" id="prestige" disabled>現実をリセットする · 100,000 <img class="face-icon" src="./images/emoji_u1faea.svg" alt=""></button>
+        <p class="small"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="">を集めるほど、何かがおかしくなります。</p>
+        <button class="prestige" id="prestige" disabled>現実をリセットする · 100,000 <img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt=""></button>
         <p class="small" id="prestigeInfo">リセットすると所持数と強化を失い、永続的な倍率を獲得します。</p>
       </section>
     </aside>
@@ -70,7 +70,7 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const face = '<img class="face-icon" src="./images/emoji_u1faea.svg" alt="">';
+  const face = '<img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="">';
   const fmt = n => {
     if (n < 1000) return Math.floor(n).toLocaleString("ja-JP");
     const units=["K","M","B","T","Qa","Qi","Sx","Sp"];
