@@ -58,6 +58,19 @@
       <div class="screen-panel hidden" id="charScreen">
         <div class="screen-title">キャラクターと操作アシストを確認！</div>
         <div class="selected-stage-banner" id="selectedStageBanner">選択ステージ: ネオン・グリッド</div>
+        <div class="cpu-mode-controls">
+          <label class="cpu-mode-toggle"><input type="checkbox" id="cpuModeToggle" /> <span>CPUと練習する（1P vs CPU）</span></label>
+          <label class="cpu-level-control" for="cpuDifficulty">CPUレベル
+            <select id="cpuDifficulty" disabled>
+              <option value="1">Lv.1 はじめて</option>
+              <option value="2">Lv.2 やさしい</option>
+              <option value="3" selected>Lv.3 ふつう</option>
+              <option value="4">Lv.4 つよい</option>
+              <option value="5">Lv.5 最強</option>
+            </select>
+          </label>
+          <span class="cpu-mode-note">CPUのキャラクターは2P側で選択できます。</span>
+        </div>
         <div class="select-columns">
           <div class="player-panel p1">
             <div class="panel-header">1P（WASD ＋ Space ＋ Q） <button class="mini-btn" id="p1Random" type="button" title="ランダム選択">🎲</button></div>
