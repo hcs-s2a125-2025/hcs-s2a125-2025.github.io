@@ -3344,6 +3344,64 @@ const CPU_LEVELS = {
   5: { think: 0.11, distance: 250, charge: 0.62, attackGap: 0.12, jumpChance: 0.58, dodge: 0.94, special: 0.96 }
 };
 
+// キャラクターの通常攻撃の実効射程から、CPUが維持すべき間合いを決める。
+// 近接・短射程キャラを一律の中距離で動かさないことが重要。
+function getCpuCombatProfile(fighter) {
+  const def = fighter.def || {};
+  const style = def.projectileStyle || "";
+  let attackRange = (def.pulseSpeed || 0) * (def.maxPulseRangeLife || 0);
+  if (def.noPulseCharge) attackRange = (def.pulseSpeed || 0) * (def.maxPulseRangeLife || 0);
+  if (style === "sword_melee") attackRange = def.counterRange || 65;
+  if (style === "eight_ball") attackRange = 95;
+  if (style === "teddy_roll") attackRange = 125;
+  if (style === "laser_bolt" || style === "bullet" || style === "pixel_laser" || style === "alien_laser") {
+    attackRange = Math.min(460, attackRange);
+  }
+  if (style === "mystic_eye") attackRange = Math.min(240, attackRange);
+  if (style === "mega_wave" && def.hugRange) attackRange = 48;
+
+  const targetDistance = style === "sword_melee" ? 46
+    : def.specialType === "hug_grab" ? 30
+    : style === "eight_ball" ? 80
+    : style === "teddy_roll" ? 105
+    : Math.max(85, Math.min(275, attackRange * 0.58 || 155));
+
+  return { attackRange: Math.max(35, attackRange), targetDistance, style };
+}
+
+function cpuCanUseSpecial(cpu, player, distance, verticalDistance, direction) {
+  const def = cpu.def || {};
+  const type = def.specialType;
+  const cx = cpu.x + cpu.w / 2;
+  const px = player.x + player.w / 2;
+  const facingTarget = Math.sign(px - cx || cpu.facing) === cpu.facing;
+
+  // 射程・方向・発動条件が明確な技は、条件を満たす時だけ使う。
+  if (type === "hug_grab") {
+    return facingTarget && distance <= (def.hugRange || 108) && verticalDistance <= 82;
+  }
+  if (type === "cry_field") {
+    return facingTarget && distance <= (def.cryFieldWidth || 250) * 0.72 && verticalDistance <= 125;
+  }
+  if (type === "warp_beacon") {
+    if (!cpu.warpBeacon) return distance >= 150 && distance <= 390;
+    const beaconDistance = Math.hypot(px - cpu.warpBeacon.x, player.y + player.h / 2 - cpu.warpBeacon.y);
+    return distance > 250 || (cpu.hp <= Math.max(2, cpu.maxHp * 0.45) && beaconDistance > 125);
+  }
+  if (type === "bandage_change") {
+    return cpu.hp < cpu.maxHp && cpu.hp <= 3 && distance > 260 && cpu.onGround &&
+      Math.abs(cpu.vx) < 90 && !cpu.bandageChangeTimer;
+  }
+  if (type === "web_swing") return !!cpu.webAnchor && verticalDistance > 55;
+  if (type === "atlas_waypoint") return distance <= 330 && facingTarget;
+  if (type === "sword_counter") return distance <= (def.counterRange || 115) && facingTarget;
+  if (type === "passive" || !type) return false;
+  // 自己強化・設置・範囲技は、相手が十分近い時に使う。
+  const closeRangeTypes = ["mega_quake", "mind_explosion", "blizzard_nova", "poop_flush", "party_carnival"];
+  if (closeRangeTypes.includes(type)) return distance <= 175;
+  return distance <= 360;
+}
+
 function createCpuBrain(level) {
   return {
     level,
@@ -3353,7 +3411,8 @@ function createCpuBrain(level) {
     jumpTimer: 0.7,
     attackTimer: 0,
     attackCooldown: 0.35,
-    specialTimer: 0.8
+    specialTimer: 0.8,
+    strafeTimer: 0
   };
 }
 
@@ -3369,32 +3428,35 @@ function updateCpuInput(dt, cpuIndex) {
   const px = player.x + player.w / 2;
   const dx = px - cx;
   const distance = Math.abs(dx);
-  const direction = Math.sign(dx) || -1;
+  const verticalDistance = Math.abs((player.y + player.h / 2) - (cpu.y + cpu.h / 2));
+  const direction = Math.sign(dx) || cpu.facing || -1;
+  const profile = getCpuCombatProfile(cpu);
+  const targetDistance = Math.max(28, Math.min(profile.targetDistance, profile.attackRange * 0.82));
 
   brain.thinkTimer -= dt;
   brain.jumpTimer -= dt;
   brain.attackCooldown -= dt;
   brain.specialTimer -= dt;
+  brain.strafeTimer -= dt;
 
-  // 予測可能な接近を基本に、上位ほど間合いと回避を調整する。
   if (brain.thinkTimer <= 0) {
     brain.thinkTimer = cfg.think * (0.82 + Math.random() * 0.36);
-    const targetDistance = cfg.distance;
-    if (distance > targetDistance + 34) brain.moveDir = direction;
-    else if (distance < targetDistance - 42 && brain.level >= 3) brain.moveDir = -direction;
+
+    // 射程に合わせて接近・後退。近接キャラは踏み込むまで攻撃を温存する。
+    if (distance > targetDistance + 24) brain.moveDir = direction;
+    else if (distance < targetDistance - 30 && brain.level >= 3 && profile.targetDistance > 75) brain.moveDir = -direction;
     else brain.moveDir = 0;
 
-    // ステージ端に張り付かないようにする。
-    if (cpu.x < 34) brain.moveDir = 1;
-    if (cpu.x + cpu.w > VIEW_WIDTH - 34) brain.moveDir = -1;
-
-    if (brain.level >= 2 && brain.jumpTimer <= 0 && cpu.onGround &&
-        (player.y + player.h < cpu.y + cpu.h - 24 || Math.random() < cfg.jumpChance)) {
+    // 高低差がある相手にはジャンプで射線・接近ルートを作る。
+    if (verticalDistance > 58 && brain.jumpTimer <= 0 && cpu.onGround && brain.level >= 2) {
       input.jumpPressed = true;
-      brain.jumpTimer = 1.15 + Math.random() * (1.5 - brain.level * 0.12);
+      brain.jumpTimer = 0.95 + Math.random() * 0.45;
+    } else if (brain.level >= 3 && brain.jumpTimer <= 0 && cpu.onGround && Math.random() < cfg.jumpChance * 0.45) {
+      input.jumpPressed = true;
+      brain.jumpTimer = 1.1 + Math.random() * 0.65;
     }
 
-    // Lv.3以上は接近中の攻撃弾を見てジャンプ回避する。
+    // 接近中の攻撃弾だけを回避。不要なジャンプ連打は避ける。
     if (brain.level >= 3 && Math.random() < cfg.dodge) {
       const threat = pulses.some((shot) => {
         if (shot.ownerId === cpu.id) return false;
@@ -3405,31 +3467,27 @@ function updateCpuInput(dt, cpuIndex) {
         const speedSq = vx * vx + vy * vy;
         if (speedSq < 1) return false;
         const t = Math.max(0, Math.min(0.42, -(rx * vx + ry * vy) / speedSq));
-        const nearX = rx + vx * t;
-        const nearY = ry + vy * t;
-        return Math.hypot(nearX, nearY) < cpu.w + (shot.radius || 10) + 15 && t < 0.42;
+        return Math.hypot(rx + vx * t, ry + vy * t) < cpu.w + (shot.radius || 10) + 15 && t < 0.42;
       });
-      if (threat && cpu.onGround && brain.jumpTimer <= 0.15) {
+      if (threat && cpu.onGround && brain.jumpTimer <= 0.12) {
         input.jumpPressed = true;
-        brain.jumpTimer = 0.85;
-        if (Math.random() < 0.5) brain.moveDir = -direction;
+        brain.jumpTimer = 0.9;
       }
     }
 
+    // 回復アイテムは戦闘間合いより優先する。
     if (brain.level >= 4 && fieldItems.length) {
       const usefulItem = fieldItems
-        .filter((item) => item.type === "heart" && cpu.hp < cpu.maxHp)
+        .filter((item) => (item.type === "heart" || item.type === "heal") && cpu.hp < cpu.maxHp)
         .sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx))[0];
-      if (usefulItem && Math.abs(usefulItem.x - cx) < 260) {
-        brain.moveDir = Math.sign(usefulItem.x - cx);
-      }
+      if (usefulItem && Math.abs(usefulItem.x - cx) < 260) brain.moveDir = Math.sign(usefulItem.x - cx);
     }
 
     if (brain.specialTimer <= 0 && cpu.specialCooldown <= 0 &&
-        distance < (brain.level >= 4 ? 430 : 310) &&
+        cpuCanUseSpecial(cpu, player, distance, verticalDistance, direction) &&
         Math.random() < cfg.special) {
       input.specialPressed = true;
-      brain.specialTimer = 0.7 + Math.random() * 0.8;
+      brain.specialTimer = 0.8 + Math.random() * 0.7;
     }
   }
 
@@ -3437,7 +3495,10 @@ function updateCpuInput(dt, cpuIndex) {
   input.right = brain.moveDir > 0;
   cpu.facing = direction;
 
-  // 攻撃はチャージしてから離す。レベルが上がるほど狙った間合いで高威力を狙う。
+  // 通常攻撃の射程外では撃たない。短射程キャラは相手に届く距離まで詰める。
+  const canAttack = distance <= profile.attackRange + 24 &&
+    (profile.style !== "sword_melee" || distance <= 75) &&
+    (profile.style !== "mega_wave" || !cpu.def.hugRange || distance <= 58);
   if (brain.attackTimer > 0) {
     brain.attackTimer -= dt;
     input.pulseHeld = true;
@@ -3448,7 +3509,7 @@ function updateCpuInput(dt, cpuIndex) {
     }
   } else {
     input.pulseHeld = false;
-    if (brain.attackCooldown <= 0 && distance < 590 && cpu.pulseCooldown <= 0) {
+    if (canAttack && brain.attackCooldown <= 0 && cpu.pulseCooldown <= 0) {
       brain.attackTimer = cpu.def.noPulseCharge ? 0.06 : cfg.charge;
       input.pulseHeld = true;
     }
