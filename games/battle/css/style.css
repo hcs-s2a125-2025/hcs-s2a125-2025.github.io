@@ -1400,3 +1400,40 @@ button.sub-btn:hover {
   object-fit: contain;
   vertical-align: middle;
 }
+
+
+/* CPU practice mode */
+.cpu-mode-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 8px 12px;
+  background: #151c18;
+  border: 1px solid #39483e;
+  border-radius: 6px;
+}
+.cpu-mode-toggle, .cpu-level-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #dce7df;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.cpu-mode-toggle input { accent-color: #9fceb0; }
+.cpu-level-control select {
+  color: #e8eee9;
+  background: #202925;
+  border: 1px solid #526258;
+  border-radius: 4px;
+  padding: 5px 8px;
+  font: inherit;
+}
+.cpu-level-control select:disabled { opacity: 0.45; }
+.cpu-mode-note { color: #9baaa2; font-size: 0.72rem; }
+@media (max-width: 560px) {
+  .cpu-mode-controls { gap: 7px 12px; }
+  .cpu-mode-note { width: 100%; text-align: center; }
+}
