@@ -1572,6 +1572,14 @@ function triggerPulse(fighter, chargeRatio = 0) {
   Sound.sfx("shoot", chargeRatio);
   fighter.squashX = 1.2;
   fighter.squashY = 0.85;
+  if (fighter.emoji === "🫪") {
+    fighter.insaneLaunchFxUntil = timeElapsed + 0.2;
+    fighter.insaneLaunchFxFacing = fighter.facing;
+    fighter.squashX = 0.82;
+    fighter.squashY = 1.18;
+    spawnImpactFlash(fighter.x + fighter.w / 2 + fighter.facing * 18, fighter.y + fighter.h / 2, "#d8c9ff", 44, 0.12);
+    spawnParticles(fighter.x + fighter.w / 2 - fighter.facing * 12, fighter.y + fighter.h / 2, 7, "#b7a0ff");
+  }
   if (fighter.def.projectileStyle === "sword_melee") {
     fighter.swordAttackTimer = 0.24;
     fighter.swordAttackAge = 0;
@@ -5018,6 +5026,28 @@ function drawFighters() {
       drawPrismaticGuard(ctx, f.facing * 3, -1, 39, timeElapsed, 0.98 * parryFade, "front", f.facing, 5);
     }
 
+    const launchFxRemaining = f.emoji === "🫪" ? Math.max(0, (f.insaneLaunchFxUntil || 0) - timeElapsed) : 0;
+    if (launchFxRemaining > 0) {
+      const launchProgress = 1 - launchFxRemaining / 0.2;
+      ctx.save();
+      ctx.globalAlpha = (launchFxRemaining / 0.2) * 0.72;
+      ctx.strokeStyle = "#c9a8ff";
+      ctx.lineCap = "round";
+      for (let n = 0; n < 4; n++) {
+        const y = (n - 1.5) * 8;
+        ctx.lineWidth = 2.5 - n * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(-f.insaneLaunchFxFacing * (18 + launchProgress * 22), y);
+        ctx.lineTo(-f.insaneLaunchFxFacing * (44 + launchProgress * 30), y * 1.35);
+        ctx.stroke();
+      }
+      if (insaneEmojiImage.complete && insaneEmojiImage.naturalWidth > 0) {
+        ctx.globalAlpha = (launchFxRemaining / 0.2) * 0.36;
+        const ghostX = f.insaneLaunchFxFacing * (18 + launchProgress * 18);
+        ctx.drawImage(insaneEmojiImage, ghostX - 19, -19, 38, 38);
+      }
+      ctx.restore();
+    }
     const chargeScale = f.mindChargeTimer > 0 ? 1 + (1 - f.mindChargeTimer / (f.mindChargeMax || 0.45)) * 0.35 : 1;
     ctx.scale(f.squashX * chargeScale, f.squashY * chargeScale);
     if (f.rollAttackTimer > 0) ctx.rotate(f.rollAngle);
@@ -5210,20 +5240,71 @@ function drawPulsesAndParticles() {
     ctx.globalAlpha = alpha * 0.88;
     if (hz.type === "reality_collapse") {
       const progress = 1 - Math.max(0, hz.life / hz.maxLife);
-      const pulse = 1 + Math.sin(timeElapsed * 22) * 0.045;
-      ctx.globalAlpha = alpha * 0.82;
-      ctx.fillStyle = "rgba(183,160,255,0.10)";
-      ctx.strokeStyle = "#c8b6ff";
-      ctx.lineWidth = 3;
+      const pulse = 1 + Math.sin(timeElapsed * 18) * 0.035;
+      const coreRadius = 27 + Math.sin(timeElapsed * 9) * 2;
+      const fieldFade = Math.min(1, hz.life / 0.22);
+      ctx.globalAlpha = alpha * 0.34;
+      const fieldGlow = ctx.createRadialGradient(hz.x, hz.y, coreRadius, hz.x, hz.y, hz.radius * pulse);
+      fieldGlow.addColorStop(0, "rgba(12,7,24,0.92)");
+      fieldGlow.addColorStop(0.42, "rgba(48,25,75,0.34)");
+      fieldGlow.addColorStop(1, "rgba(183,160,255,0)");
+      ctx.fillStyle = fieldGlow;
       ctx.beginPath();
       ctx.arc(hz.x, hz.y, hz.radius * pulse, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.globalAlpha = alpha * 0.55;
-      ctx.setLineDash([7, 6]);
-      ctx.lineWidth = 1.5;
+      ctx.save();
+      ctx.translate(hz.x, hz.y);
+      ctx.rotate(timeElapsed * 2.8);
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.strokeStyle = "#c9a8ff";
+      ctx.lineWidth = 8;
       ctx.beginPath();
-      ctx.arc(hz.x, hz.y, hz.radius * (0.7 + progress * 0.2), -timeElapsed * 2, Math.PI * 1.6 - timeElapsed * 2);
+      ctx.ellipse(0, 0, hz.radius * 0.62, hz.radius * 0.19, -0.12, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.82)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hz.radius * 0.72, hz.radius * 0.22, -0.12, Math.PI * 1.05, Math.PI * 1.88);
+      ctx.stroke();
+      ctx.rotate(-timeElapsed * 5.2);
+      ctx.globalAlpha = alpha * 0.58;
+      ctx.strokeStyle = "#8e5bda";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hz.radius * 0.84, hz.radius * 0.25, 0.08, 0.08, Math.PI * 1.94);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = alpha * fieldFade;
+      const blackCore = ctx.createRadialGradient(hz.x - 9, hz.y - 11, 2, hz.x, hz.y, coreRadius * 1.35);
+      blackCore.addColorStop(0, "#292033");
+      blackCore.addColorStop(0.58, "#08060d");
+      blackCore.addColorStop(1, "#000000");
+      ctx.fillStyle = blackCore;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, coreRadius * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(222,205,255,0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, coreRadius * 1.12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.8;
+      for (let n = 0; n < 12; n++) {
+        const angle = timeElapsed * (3.5 + n % 3) + n * Math.PI * 2 / 12;
+        const orbit = hz.radius * (0.32 + ((n * 7) % 9) / 16) * (1 - progress * 0.16);
+        const px = hz.x + Math.cos(angle) * orbit;
+        const py = hz.y + Math.sin(angle) * orbit * 0.32;
+        ctx.fillStyle = n % 3 === 0 ? "#ffffff" : "#c9a8ff";
+        ctx.beginPath();
+        ctx.arc(px, py, n % 3 === 0 ? 2.5 : 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.strokeStyle = "rgba(183,160,255,0.72)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 8]);
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius * (0.94 - progress * 0.12), -timeElapsed * 2.1, Math.PI * 1.7 - timeElapsed * 2.1);
       ctx.stroke();
       ctx.setLineDash([]);
     } else if (hz.type === "moon_gravity") {
@@ -5709,6 +5790,17 @@ function drawPulsesAndParticles() {
       const r = pl.radius;
       const spin = (pl.age || 0) * (pl.style === "glitch_burst" ? 9 : 13);
       ctx.rotate(spin);
+      if (pl.style === "glitch_burst" && insaneEmojiImage.complete && insaneEmojiImage.naturalWidth > 0) {
+        ctx.shadowColor = "rgba(183,160,255,0.9)";
+        ctx.shadowBlur = 18;
+        ctx.drawImage(insaneEmojiImage, -r * 1.35, -r * 1.35, r * 2.7, r * 2.7);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(216,201,255,0.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
       ctx.fillStyle = "rgba(183,160,255,0.24)";
       ctx.strokeStyle = "#d8c9ff";
       ctx.lineWidth = pl.style === "glitch_burst" ? 3 : 2;
@@ -5732,6 +5824,7 @@ function drawPulsesAndParticles() {
       ctx.moveTo(-r * 0.16, r * 0.56);
       ctx.lineTo(r * 0.18, -r * 0.58);
       ctx.stroke();
+      }
     } else if (pl.style === "star_shuriken") {
       ctx.rotate((pl.age || 0) * 18);
       const outerR = pl.radius * 0.85;
