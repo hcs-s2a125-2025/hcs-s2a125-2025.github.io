@@ -1414,7 +1414,7 @@ button.sub-btn:hover {
   border: 1px solid #39483e;
   border-radius: 6px;
 }
-.cpu-mode-toggle, .cpu-level-control {
+.cpu-mode-toggle, .cpu-p1-toggle, .cpu-level-control {
   display: inline-flex;
   align-items: center;
   gap: 7px;
