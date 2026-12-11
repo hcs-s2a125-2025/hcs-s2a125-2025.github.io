@@ -6683,6 +6683,8 @@ cpuModeToggle.addEventListener("change", () => {
   if (p2Assist) p2Assist.classList.toggle("hidden", cpuMode);
   const p2KeyNote = p2Panel?.querySelector(".key-note");
   if (p2KeyNote) p2KeyNote.textContent = cpuMode ? "CPUの使用キャラクター・装備を選択できます。" : "←/→: 移動 ／ ↑・右Click: 2段ジャンプ ／ ↓: 攻撃 ／ 左Click/Enter: 特殊";
+  const pauseP2Assist = pauseOverlay.querySelector(".pause-assist-col.p2");
+  if (pauseP2Assist) pauseP2Assist.classList.toggle("hidden", cpuMode);
 });
 
 startBattleBtn.addEventListener("click", startNewSeries);
