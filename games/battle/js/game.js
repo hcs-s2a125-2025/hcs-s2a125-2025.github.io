@@ -4,6 +4,9 @@
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+const INSANE_EMOJI_SRC = "../../assets/emoji/emoji_u1faea.svg";
+const insaneEmojiImage = new Image();
+insaneEmojiImage.src = INSANE_EMOJI_SRC;
 
 let renderScale = 1;
 function resizeCanvas() {
@@ -930,12 +933,20 @@ function updateAbilityInfoUI() {
   const def1 = CHARACTER_DEFS[selectedP1];
   const def2 = CHARACTER_DEFS[selectedP2];
 
-  p1Preview.textContent = def1.selectLabel || def1.emoji;
+  if (selectedP1 === "🫪") {
+    p1Preview.innerHTML = '<img src="' + INSANE_EMOJI_SRC + '" alt="🫪">';
+  } else {
+    p1Preview.textContent = def1.selectLabel || def1.emoji;
+  }
   p1AbilityName.textContent = def1.abilityName;
   p1AbilityDesc.textContent = def1.abilityDesc;
   p1SpecialDesc.textContent = `${def1.specialName}: ${def1.specialDesc}`;
 
-  p2Preview.textContent = def2.selectLabel || def2.emoji;
+  if (selectedP2 === "🫪") {
+    p2Preview.innerHTML = '<img src="' + INSANE_EMOJI_SRC + '" alt="🫪">';
+  } else {
+    p2Preview.textContent = def2.selectLabel || def2.emoji;
+  }
   p2AbilityName.textContent = def2.abilityName;
   p2AbilityDesc.textContent = def2.abilityDesc;
   p2SpecialDesc.textContent = `${def2.specialName}: ${def2.specialDesc}`;
@@ -955,7 +966,14 @@ function buildCharacterSelectUI() {
     btn1.type = "button";
     btn1.dataset.emoji = emoji;
     btn1.className = "emoji-btn" + (emoji === selectedP1 ? " active" : "");
-    btn1.textContent = emoji;
+    if (emoji === "🫪") {
+      const icon = document.createElement("img");
+      icon.src = INSANE_EMOJI_SRC;
+      icon.alt = "🫪";
+      btn1.appendChild(icon);
+    } else {
+      btn1.textContent = emoji;
+    }
     btn1.addEventListener("click", () => {
       selectedP1 = emoji;
       animateUiPop(btn1);
@@ -968,7 +986,14 @@ function buildCharacterSelectUI() {
     btn2.type = "button";
     btn2.dataset.emoji = emoji;
     btn2.className = "emoji-btn" + (emoji === selectedP2 ? " active" : "");
-    btn2.textContent = emoji;
+    if (emoji === "🫪") {
+      const icon = document.createElement("img");
+      icon.src = INSANE_EMOJI_SRC;
+      icon.alt = "🫪";
+      btn2.appendChild(icon);
+    } else {
+      btn2.textContent = emoji;
+    }
     btn2.addEventListener("click", () => {
       selectedP2 = emoji;
       animateUiPop(btn2);
@@ -1086,7 +1111,7 @@ function openCharScreen() {
 
 function getJumpCapacity(def, gear) {
   // 空中ジャンプ不可のパッシブは、ジャンプ装備より常に優先する
-  return def.noAirJump ? 1 : MAX_JUMPS + (gear.jumpBonus || 0);
+  return def.noAirJump ? 1 : (def.jumpCapacity || MAX_JUMPS) + (gear.jumpBonus || 0);
 }
 
 function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
@@ -1106,8 +1131,8 @@ function createFighter(id, label, emoji, gearEmoji, x, facing, accentColor) {
     h: PLAYER_H,
     vx: 0,
     vy: 0,
-    maxHp: MAX_HP + (gear.maxHpBonus || 0),
-    hp: MAX_HP + (gear.maxHpBonus || 0),
+    maxHp: MAX_HP + (def.maxHpBonus || 0) + (gear.maxHpBonus || 0),
+    hp: MAX_HP + (def.maxHpBonus || 0) + (gear.maxHpBonus || 0),
     facing,
     onGround: true,
     jumpsLeft: getJumpCapacity(def, gear),
@@ -1663,8 +1688,8 @@ function triggerPulse(fighter, chargeRatio = 0) {
     rollSpeed: isTeddyRoll ? 260 : 0,
     dir: fighter.facing,
     radius: fighter.def.pulseRadius * (fighter.gear.pulseRadiusMultiplier || 1) * (style === "snowball" ? 1 + clampedRatio * 0.2 : ((isArcProjectile || style === "playing_card") ? 1 + clampedRatio * 0.6 : 1)),
-    damage: style === "snowball" ? 1 : ((isArcProjectile || style === "playing_card") ? 1 + Math.round(clampedRatio) : 1),
-    knockVx: (baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1) * (alienEffect?.knockbackMultiplier || 1),
+    damage: style === "glitch_burst" ? 1.25 + clampedRatio * 0.75 : style === "snowball" ? 1 : ((isArcProjectile || style === "playing_card") ? 1 + Math.round(clampedRatio) : 1),
+    knockVx: (style === "glitch_burst" ? 470 + clampedRatio * 110 : baseKnock + clampedRatio * 65) * (fighter.gear.knockbackMultiplier || 1) * (alienEffect?.knockbackMultiplier || 1),
     chillDuration: alienEffect?.chillDuration || fighter.def.chillOnHit || 0,
     alienEffectId: alienEffect?.id || null,
     alienSlowDuration: alienEffect?.slowDuration || 0,
@@ -1672,7 +1697,11 @@ function triggerPulse(fighter, chargeRatio = 0) {
     pullOnHit: !!fighter.def.pullOnHit || style === "crescent",
     pullSpeed: fighter.def.pullSpeed || (style === "crescent" ? 150 : 0),
     pullSpeed: fighter.def.pullSpeed || 0,
-    homingStrength: fighter.def.homingStrength || 0,
+    homingStrength: style === "glitch_burst" ? 0 : (fighter.def.homingStrength || 0),
+    splitDelay: style === "glitch_burst" ? (fighter.def.glitchSplitDelay || 0.22) + (1 - clampedRatio) * 0.08 : 0,
+    splitSpeed: style === "glitch_burst" ? 580 + clampedRatio * 120 : 0,
+    splitSpread: style === "glitch_burst" ? 0.32 - clampedRatio * 0.08 : 0,
+    glitchHomingStrength: style === "glitch_burst" ? (fighter.def.glitchHomingStrength || 1.35) : 0,
     waveAmplitude: fighter.def.waveAmplitude || 0,
     waveFrequency: fighter.def.waveFrequency || 0,
     groundWave: !!fighter.def.groundWave,
@@ -2026,6 +2055,26 @@ function triggerSpecialAction(fighter) {
     pulses.push({ ownerId: fighter.id, playerColor: fighter.accentColor, style: "jack_box", x: cx + fighter.facing * 24, y: cy, vx: fighter.facing * 390, vy: -230, gravity: 900, dir: fighter.facing, radius: 20, knockVx: 0, life: 1.6, maxLife: 1.6, age: 0, color: "#c77dff" });
     spawnPopup(cx, cy - 28, "🎁 SURPRISE!", "#c77dff");
     spawnParticles(cx, cy, 12, "#c77dff");
+  } else if (type === "reality_collapse") {
+    const duration = 1.5;
+    const radius = 190;
+    fighter.specialCooldown = fighter.def.specialCooldown;
+    hazardZones.push({
+      ownerId: fighter.id,
+      type: "reality_collapse",
+      x: cx,
+      y: cy,
+      radius,
+      life: duration,
+      maxLife: duration,
+      color: "#b7a0ff"
+    });
+    fighter.squashX = 1.24;
+    fighter.squashY = 0.78;
+    spawnPopup(cx, cy - 34, "REALITY COLLAPSE!", "#d8c9ff");
+    spawnImpactFlash(cx, cy, "#b7a0ff", 78, 0.3);
+    spawnParticles(cx, cy, 24, "#b7a0ff");
+    updateHud();
   } else if (type === "bandage_change") {
     const limit = fighter.def.bandageChangeLimit || 2;
     if ((fighter.bandageChangesUsed || 0) >= limit) {
@@ -3471,6 +3520,35 @@ function update(dt) {
     for (let i = pulses.length - 1; i >= 0; i--) {
       const pl = pulses[i];
       pl.age = (pl.age || 0) + dt;
+      if (pl.style === "glitch_burst" && !pl.hasSplit && pl.age >= pl.splitDelay) {
+        const baseAngle = Math.atan2(pl.vy || 0, pl.vx || pl.dir);
+        const spread = pl.splitSpread || 0.24;
+        const speed = pl.splitSpeed || 600;
+        const fragmentAngles = [-spread, 0, spread];
+        for (let n = 0; n < fragmentAngles.length; n++) {
+          const angle = baseAngle + fragmentAngles[n];
+          const fragment = {
+            ...pl,
+            style: "glitch_fragment",
+            x: pl.x,
+            y: pl.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            dir: Math.cos(angle) >= 0 ? 1 : -1,
+            radius: pl.radius * (1.0 + (n === 1 ? 0.12 : 0)),
+            homingStrength: pl.glitchHomingStrength || 1.35,
+            hasSplit: true,
+            trail: []
+          };
+          if (n === 0) {
+            Object.assign(pl, fragment);
+          } else {
+            pulses.push(fragment);
+          }
+        }
+        spawnImpactFlash(pl.x, pl.y, "#c8b6ff", 34, 0.12);
+        spawnParticles(pl.x, pl.y, 8, "#c8b6ff");
+      }
       if (pl.style === "rock_baby") {
         const owner = fighters.find((fighter) => fighter.id === pl.ownerId);
         if (owner) {
@@ -4031,6 +4109,42 @@ function update(dt) {
         if (hz.shots >= 3 && hz.shotTimer <= 0) { spawnParticles(hz.x, hz.y, 10, "#d9f5ff"); hazardZones.splice(i, 1); continue; }
       }
       hz.life -= dt;
+      if (hz.type === "reality_collapse") {
+        for (const target of fighters) {
+          if (target.id === hz.ownerId || target.hp <= 0) continue;
+          const tx = target.x + target.w / 2;
+          const ty = target.y + target.h / 2;
+          const dx = hz.x - tx;
+          const dy = hz.y - ty;
+          const distance = Math.hypot(dx, dy);
+          if (distance <= hz.radius + Math.max(target.w, target.h) * 0.35) {
+            const strength = Math.max(0.25, 1 - distance / (hz.radius + 1));
+            const pull = 760 * strength * dt;
+            target.vx += (dx / Math.max(1, distance)) * pull;
+            target.vy += (dy / Math.max(1, distance)) * pull * 0.72;
+            target.vx = Math.max(-520, Math.min(520, target.vx));
+            target.vy = Math.max(-620, Math.min(620, target.vy));
+            target.slowTimer = Math.max(target.slowTimer || 0, 0.2);
+            if (Math.random() < 0.18) spawnParticles(tx, ty, 1, "#c8b6ff");
+          }
+        }
+        if (hz.life <= 0) {
+          for (const target of fighters) {
+            if (target.id === hz.ownerId || target.hp <= 0) continue;
+            const tx = target.x + target.w / 2;
+            const ty = target.y + target.h / 2;
+            if (Math.hypot(tx - hz.x, ty - hz.y) <= hz.radius + target.w * 0.5) {
+              hitFighter(target, hz.x, 720, 0, 2);
+              if (screenMode !== "battle") return;
+            }
+          }
+          spawnImpactFlash(hz.x, hz.y, "#e1d7ff", 150, 0.34);
+          spawnParticles(hz.x, hz.y, 34, "#c8b6ff");
+          spawnParticles(hz.x, hz.y, 18, "#ffffff");
+          hazardZones.splice(i, 1);
+          continue;
+        }
+      }
       if (Math.random() < 0.25) {
         spawnParticles(hz.x + (Math.random() - 0.5) * hz.radius * 1.6, hz.y - 4, 1, hz.color);
       }
@@ -4435,7 +4549,7 @@ function drawOverlayBanners() {
 
 const CHARACTER_AURA_COLORS = {
   "🤩": "#ffd166", "🤪": "#c77dff", "🥴": "#4cc9f0", "😎": "#72efdd",
-  "🫨": "#ff70a6", "🤯": "#ff9f1c", "🤠": "#ffd166", "🤡": "#ff5c8a",
+  "🫨": "#ff70a6", "🫪": "#b7a0ff", "🤯": "#ff9f1c", "🤠": "#ffd166", "🤡": "#ff5c8a",
   "🤑": "#ffd166", "🗺️": "#f4c95d", "💩": "#b08968", "💀": "#c4b5fd",
   "🫠": "#8dff7a", "🫥": "#9bf6ff", "🥶": "#70e4ff", "🈁": "#4cc9f0",
   "🪬": "#4cc9f0", "🤖": "#a7b6ff", "🥳": "#ffd166", "👾": "#c77dff",
@@ -4983,7 +5097,11 @@ function drawFighters() {
     } else {
       ctx.save();
       ctx.scale(f.facing, 1);
-      ctx.fillText(f.emoji, 0, 0);
+      if (f.emoji === "🫪" && insaneEmojiImage.complete && insaneEmojiImage.naturalWidth > 0) {
+        ctx.drawImage(insaneEmojiImage, -22, -22, 44, 44);
+      } else {
+        ctx.fillText(f.emoji, 0, 0);
+      }
       ctx.restore();
     }
 
@@ -5088,7 +5206,25 @@ function drawPulsesAndParticles() {
     const alpha = Math.min(1, hz.life / 0.35);
     ctx.save();
     ctx.globalAlpha = alpha * 0.88;
-    if (hz.type === "moon_gravity") {
+    if (hz.type === "reality_collapse") {
+      const progress = 1 - Math.max(0, hz.life / hz.maxLife);
+      const pulse = 1 + Math.sin(timeElapsed * 22) * 0.045;
+      ctx.globalAlpha = alpha * 0.82;
+      ctx.fillStyle = "rgba(183,160,255,0.10)";
+      ctx.strokeStyle = "#c8b6ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(hz.x, hz.y, hz.radius * (0.7 + progress * 0.2), -timeElapsed * 2, Math.PI * 1.6 - timeElapsed * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (hz.type === "moon_gravity") {
       ctx.globalAlpha = alpha;
       ctx.font = '68px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -5567,6 +5703,33 @@ function drawPulsesAndParticles() {
       ctx.closePath();
       ctx.stroke();
 
+    } else if (pl.style === "glitch_burst" || pl.style === "glitch_fragment") {
+      const r = pl.radius;
+      const spin = (pl.age || 0) * (pl.style === "glitch_burst" ? 9 : 13);
+      ctx.rotate(spin);
+      ctx.fillStyle = "rgba(183,160,255,0.24)";
+      ctx.strokeStyle = "#d8c9ff";
+      ctx.lineWidth = pl.style === "glitch_burst" ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.36, -r * 0.34);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(r * 0.3, r * 0.28);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r * 0.38, r * 0.3);
+      ctx.lineTo(-r, 0);
+      ctx.lineTo(-r * 0.28, -r * 0.32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.55, -r * 0.12);
+      ctx.lineTo(r * 0.42, r * 0.16);
+      ctx.moveTo(-r * 0.16, r * 0.56);
+      ctx.lineTo(r * 0.18, -r * 0.58);
+      ctx.stroke();
     } else if (pl.style === "star_shuriken") {
       ctx.rotate((pl.age || 0) * 18);
       const outerR = pl.radius * 0.85;
