@@ -3430,6 +3430,7 @@ function updateCpuInput(dt, cpuIndex) {
   const distance = Math.abs(dx);
   const verticalDistance = Math.abs((player.y + player.h / 2) - (cpu.y + cpu.h / 2));
   const direction = Math.sign(dx) || cpu.facing || -1;
+  cpu.facing = direction;
   const profile = getCpuCombatProfile(cpu);
   const targetDistance = Math.max(28, Math.min(profile.targetDistance, profile.attackRange * 0.82));
 
