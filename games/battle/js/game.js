@@ -34,6 +34,8 @@ const toCharSelectBtn = document.getElementById("toCharSelectBtn");
 
 const charScreen = document.getElementById("charScreen");
 const selectedStageBanner = document.getElementById("selectedStageBanner");
+const cpuModeToggle = document.getElementById("cpuModeToggle");
+const cpuDifficultySelect = document.getElementById("cpuDifficulty");
 const backToStageBtn = document.getElementById("backToStageBtn");
 const startBattleBtn = document.getElementById("startBattleBtn");
 
@@ -125,6 +127,8 @@ let selectedP1 = "🤯";
 let selectedP2 = "💩";
 let selectedGearP1 = null;
 let selectedGearP2 = null;
+let cpuMode = false;
+let cpuBrain = null;
 let screenMode = "stage"; // "stage" | "char" | "battle" | "result"
 
 const p1Input = { left: false, right: false, jumpPressed: false, pulseHeld: false, pulseReleased: false, specialPressed: false };
@@ -1198,9 +1202,10 @@ function startBattle() {
   impactFlashes = [];
   screenShakeTimer = 0;
   screenShakeMagnitude = 0;
+  cpuBrain = cpuMode ? createCpuBrain(Number(cpuDifficultySelect.value) || 3) : null;
   fighters = [
     createFighter("p1", "1P", selectedP1, selectedGearP1, 110, 1, "#72efdd"),
-    createFighter("p2", "2P", selectedP2, selectedGearP2, VIEW_WIDTH - 110 - PLAYER_W, -1, "#ff70a6")
+    createFighter("p2", cpuMode ? `CPU Lv.${cpuBrain.level}` : "2P", selectedP2, selectedGearP2, VIEW_WIDTH - 110 - PLAYER_W, -1, "#ff70a6")
   ];
   screenMode = "battle";
   paused = false;
@@ -1413,7 +1418,7 @@ function updateHud() {
   };
   const wins = (n) => (n > 0 ? `<span class="wins">🏆${n}</span>` : "");
   p1Hud.innerHTML = `1P ${f1.emoji}${f1.gearEmoji || ""}${statusIcons(f1)} ${hearts(f1)} ${formatSpBadge(f1, "Q")} ${assistBadge("p1")} ${wins(scores.p1)}`;
-  p2Hud.innerHTML = `${wins(scores.p2)} ${assistBadge("p2")} 2P ${f2.emoji}${f2.gearEmoji || ""}${statusIcons(f2)} ${hearts(f2)} ${formatSpBadge(f2, "左Click")}`;
+  p2Hud.innerHTML = `${wins(scores.p2)} ${assistBadge("p2")} ${f2.label} ${f2.emoji}${f2.gearEmoji || ""}${statusIcons(f2)} ${hearts(f2)} ${formatSpBadge(f2, "左Click")}`;
   const timeText = suddenDeath ? "💀 SUDDEN DEATH" : `⏱ ${Math.max(0, Math.ceil(matchTimer))}`;
   const currentStage = getCurrentStage();
   const stageLabel = `${currentStage.name}${currentStage.timeLabel ? ` ${currentStage.timeLabel}` : ""}`;
@@ -3322,6 +3327,124 @@ function updateStarCannon(fighter, dt) {
   }
 }
 
+
+const CPU_LEVELS = {
+  1: { think: 0.62, distance: 150, charge: 0.18, attackGap: 1.0, jumpChance: 0.02, dodge: 0.0, special: 0.0 },
+  2: { think: 0.44, distance: 175, charge: 0.30, attackGap: 0.72, jumpChance: 0.12, dodge: 0.22, special: 0.28 },
+  3: { think: 0.30, distance: 205, charge: 0.40, attackGap: 0.48, jumpChance: 0.26, dodge: 0.48, special: 0.52 },
+  4: { think: 0.19, distance: 230, charge: 0.52, attackGap: 0.28, jumpChance: 0.42, dodge: 0.72, special: 0.76 },
+  5: { think: 0.11, distance: 250, charge: 0.62, attackGap: 0.12, jumpChance: 0.58, dodge: 0.94, special: 0.96 }
+};
+
+function createCpuBrain(level) {
+  return {
+    level,
+    config: CPU_LEVELS[level] || CPU_LEVELS[3],
+    thinkTimer: 0,
+    moveDir: 0,
+    jumpTimer: 0.7,
+    attackTimer: 0,
+    attackCooldown: 0.35,
+    specialTimer: 0.8
+  };
+}
+
+function updateCpuInput(dt) {
+  if (!cpuMode || !cpuBrain || fighters.length !== 2) return;
+  const cpu = fighters[1];
+  const player = fighters[0];
+  const brain = cpuBrain;
+  const cfg = brain.config;
+  const cx = cpu.x + cpu.w / 2;
+  const px = player.x + player.w / 2;
+  const dx = px - cx;
+  const distance = Math.abs(dx);
+  const direction = Math.sign(dx) || -1;
+
+  brain.thinkTimer -= dt;
+  brain.jumpTimer -= dt;
+  brain.attackCooldown -= dt;
+  brain.specialTimer -= dt;
+
+  // 予測可能な接近を基本に、上位ほど間合いと回避を調整する。
+  if (brain.thinkTimer <= 0) {
+    brain.thinkTimer = cfg.think * (0.82 + Math.random() * 0.36);
+    const targetDistance = cfg.distance;
+    if (distance > targetDistance + 34) brain.moveDir = direction;
+    else if (distance < targetDistance - 42 && brain.level >= 3) brain.moveDir = -direction;
+    else brain.moveDir = 0;
+
+    // ステージ端に張り付かないようにする。
+    if (cpu.x < 34) brain.moveDir = 1;
+    if (cpu.x + cpu.w > VIEW_WIDTH - 34) brain.moveDir = -1;
+
+    if (brain.level >= 2 && brain.jumpTimer <= 0 && cpu.onGround &&
+        (player.y + player.h < cpu.y + cpu.h - 24 || Math.random() < cfg.jumpChance)) {
+      p2Input.jumpPressed = true;
+      brain.jumpTimer = 1.15 + Math.random() * (1.5 - brain.level * 0.12);
+    }
+
+    // Lv.3以上は接近中の攻撃弾を見てジャンプ回避する。
+    if (brain.level >= 3 && Math.random() < cfg.dodge) {
+      const threat = pulses.some((shot) => {
+        if (shot.ownerId === cpu.id) return false;
+        const rx = cx - shot.x;
+        const ry = (cpu.y + cpu.h / 2) - shot.y;
+        const vx = shot.vx || 0;
+        const vy = shot.vy || 0;
+        const speedSq = vx * vx + vy * vy;
+        if (speedSq < 1) return false;
+        const t = Math.max(0, Math.min(0.42, -(rx * vx + ry * vy) / speedSq));
+        const nearX = rx + vx * t;
+        const nearY = ry + vy * t;
+        return Math.hypot(nearX, nearY) < cpu.w + (shot.radius || 10) + 15 && t < 0.42;
+      });
+      if (threat && cpu.onGround && brain.jumpTimer <= 0.15) {
+        p2Input.jumpPressed = true;
+        brain.jumpTimer = 0.85;
+        if (Math.random() < 0.5) brain.moveDir = -direction;
+      }
+    }
+
+    if (brain.level >= 4 && fieldItems.length) {
+      const usefulItem = fieldItems
+        .filter((item) => item.type === "heart" && cpu.hp < cpu.maxHp)
+        .sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx))[0];
+      if (usefulItem && Math.abs(usefulItem.x - cx) < 260) {
+        brain.moveDir = Math.sign(usefulItem.x - cx);
+      }
+    }
+
+    if (brain.specialTimer <= 0 && cpu.specialCooldown <= 0 &&
+        distance < (brain.level >= 4 ? 430 : 310) &&
+        Math.random() < cfg.special) {
+      p2Input.specialPressed = true;
+      brain.specialTimer = 0.7 + Math.random() * 0.8;
+    }
+  }
+
+  p2Input.left = brain.moveDir < 0;
+  p2Input.right = brain.moveDir > 0;
+  cpu.facing = direction;
+
+  // 攻撃はチャージしてから離す。レベルが上がるほど狙った間合いで高威力を狙う。
+  if (brain.attackTimer > 0) {
+    brain.attackTimer -= dt;
+    p2Input.pulseHeld = true;
+    if (brain.attackTimer <= 0) {
+      p2Input.pulseHeld = false;
+      p2Input.pulseReleased = true;
+      brain.attackCooldown = cfg.attackGap;
+    }
+  } else {
+    p2Input.pulseHeld = false;
+    if (brain.attackCooldown <= 0 && distance < 590 && cpu.pulseCooldown <= 0) {
+      brain.attackTimer = cpu.def.noPulseCharge ? 0.06 : cfg.charge;
+      p2Input.pulseHeld = true;
+    }
+  }
+}
+
 function update(dt) {
   if (paused) return;
   timeElapsed += dt;
@@ -3354,6 +3477,7 @@ function update(dt) {
   for (let i=hugTugEffects.length-1;i>=0;i--) { hugTugEffects[i].life-=dt; if(hugTugEffects[i].life<=0)hugTugEffects.splice(i,1); }
   if (screenMode === "battle" && fighters.length === 2 && countdownTimer <= 0 && hitStopTimer <= 0) {
     const stage = getCurrentStage();
+    if (cpuMode) updateCpuInput(dt);
     stepFighter(fighters[0], p1Input, dt, stage.platforms);
     stepFighter(fighters[1], p2Input, dt, stage.platforms);
     for (const fighter of fighters) updateStarCannon(fighter, dt);
@@ -6453,15 +6577,17 @@ window.addEventListener("keydown", (e) => {
   if (code === "KeyQ" && !e.repeat) {
     p1Input.specialPressed = true;
   }
-  if (code === "ArrowLeft") p2Input.left = true;
-  if (code === "ArrowRight") p2Input.right = true;
-  if (code === "ArrowUp" && !e.repeat) p2Input.jumpPressed = true;
-  if (code === "ArrowDown" && !e.repeat) {
-    p2Input.pulseHeld = true;
-    p2Input.pulseReleased = false;
-  }
-  if ((code === "Enter" || code === "NumpadEnter" || code === "Slash") && !e.repeat) {
-    p2Input.specialPressed = true;
+  if (!cpuMode) {
+    if (code === "ArrowLeft") p2Input.left = true;
+    if (code === "ArrowRight") p2Input.right = true;
+    if (code === "ArrowUp" && !e.repeat) p2Input.jumpPressed = true;
+    if (code === "ArrowDown" && !e.repeat) {
+      p2Input.pulseHeld = true;
+      p2Input.pulseReleased = false;
+    }
+    if ((code === "Enter" || code === "NumpadEnter" || code === "Slash") && !e.repeat) {
+      p2Input.specialPressed = true;
+    }
   }
 });
 
@@ -6476,19 +6602,21 @@ window.addEventListener("keyup", (e) => {
     }
   }
 
-  if (code === "ArrowLeft") p2Input.left = false;
-  if (code === "ArrowRight") p2Input.right = false;
-  if (code === "ArrowDown") {
-    if (p2Input.pulseHeld) {
-      p2Input.pulseHeld = false;
-      p2Input.pulseReleased = true;
+  if (!cpuMode) {
+    if (code === "ArrowLeft") p2Input.left = false;
+    if (code === "ArrowRight") p2Input.right = false;
+    if (code === "ArrowDown") {
+      if (p2Input.pulseHeld) {
+        p2Input.pulseHeld = false;
+        p2Input.pulseReleased = true;
+      }
     }
   }
 });
 
 canvas.addEventListener("mousedown", (e) => {
   Sound.unlock();
-  if (screenMode !== "battle" || paused || countdownTimer > 0) return;
+  if (screenMode !== "battle" || paused || countdownTimer > 0 || cpuMode) return;
   if (e.button === 0) {
     p2Input.specialPressed = true;
   } else if (e.button === 2) {
@@ -6534,6 +6662,18 @@ p2Random.addEventListener("click", () => {
 
 toCharSelectBtn.addEventListener("click", openCharScreen);
 backToStageBtn.addEventListener("click", openStageScreen);
+cpuModeToggle.addEventListener("change", () => {
+  cpuMode = cpuModeToggle.checked;
+  cpuDifficultySelect.disabled = !cpuMode;
+  const p2Panel = p2Grid.closest(".player-panel");
+  const p2Header = p2Panel?.querySelector(".panel-header");
+  if (p2Header) p2Header.firstChild.textContent = cpuMode ? "CPUキャラクター" : "2P（矢印キー ＋ 左右クリック） ";
+  const p2Assist = p2Panel?.querySelector(".assist-box");
+  if (p2Assist) p2Assist.classList.toggle("hidden", cpuMode);
+  const p2KeyNote = p2Panel?.querySelector(".key-note");
+  if (p2KeyNote) p2KeyNote.textContent = cpuMode ? "CPUの使用キャラクター・装備を選択できます。" : "←/→: 移動 ／ ↑・右Click: 2段ジャンプ ／ ↓: 攻撃 ／ 左Click/Enter: 特殊";
+});
+
 startBattleBtn.addEventListener("click", startNewSeries);
 rematchBtn.addEventListener("click", startBattle);
 toCharBtn.addEventListener("click", openCharScreen);
