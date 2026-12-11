@@ -1385,3 +1385,18 @@ button.sub-btn:hover {
     transition: none !important;
   }
 }
+
+
+/* 🫪 uses its shared SVG artwork instead of a platform-dependent emoji glyph. */
+.emoji-btn img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  display: block;
+}
+.selected-preview img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  vertical-align: middle;
+}
