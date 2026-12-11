@@ -633,6 +633,7 @@ const CHARACTER_DEFS = {
     maxPulseRangeLife: 0.075,
     pulseCooldown: 0.12,
     projectileStyle: "mega_wave",
+    noPulseCharge: true,
     projectileColorOverride: "#ff82bd",
     baseKnockVx: 140,
     pullOnHit: true,
