@@ -109,6 +109,7 @@
         <div class="screen-frame">
           <div class="screen" id="screen" data-era="0">
             <div class="insane-backdrop" id="insaneBackdrop" aria-hidden="true"></div>
+            <div id="phaser-stage" aria-hidden="true"></div>
             <div class="media-device"><span class="media-icon" id="mediaIcon">🪵</span><span class="media-title" id="mediaTitle">GROUND MARKS</span></div>
             <span class="screen-corner" id="screenCorner">CH 01 / LIVE</span>
             <div class="screen-counter" aria-live="polite" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">🫪 IN MEMORY</span></div>
@@ -141,6 +142,7 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  let mediaScene=null;
   const face = '<img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="">';
   const fmt = n => {
     if (n < 1000) return Math.floor(n).toLocaleString("ja-JP");
@@ -180,10 +182,10 @@
   function save(){try{localStorage.setItem("insane-clicker-save",JSON.stringify(s));}catch{}}
   const currentEra=()=>{let i=0;for(let n=0;n<eras.length;n++)if(s.lifetimeTotal>=eras[n].at)i=n;return i;};
   function burstWords(amount=12){const layer=$("insaneBackdrop");for(let i=0;i<amount;i++){if(layer.childElementCount>34)layer.firstElementChild.remove();const w=document.createElement("span");w.className="insane-word";w.textContent="INSANE";w.style.left=(8+Math.random()*84)+"%";w.style.top=(25+Math.random()*65)+"%";w.style.setProperty("--dx",((Math.random()-.5)*260)+"px");w.style.setProperty("--dy",(-35-Math.random()*180)+"px");w.style.setProperty("--scale",(.6+Math.random()*2.2));w.style.setProperty("--rot",((Math.random()-.5)*100)+"deg");if(Math.random()>.82)w.style.color="#d76d61";layer.appendChild(w);setTimeout(()=>w.remove(),1900);}}
-  function evolve(){const next=currentEra();if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
+  function evolve(){const next=currentEra();if(mediaScene)mediaScene.setEra(next);if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
   function render(){
     const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10),era=eras[currentEra()];
-    $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;
+    $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;if(mediaScene)mediaScene.setEra(currentEra());
     $("points").textContent=fmt(s.points);
     $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
     $("level").textContent=lv;$("levelName").textContent=levelNames[lv];
@@ -223,6 +225,50 @@
   setInterval(save,5000);window.addEventListener("beforeunload",save);
   s.era=currentEra();
   render();
+
+  // Phaser 3 scene: all era backdrops are drawn in-engine; game economy remains compatible.
+  const phaserTag=document.createElement("script");
+  phaserTag.src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js";
+  phaserTag.onload=()=>{
+    class MediaEvolutionScene extends Phaser.Scene{
+      constructor(){super("MediaEvolution");this.era=0;this.billboards=[];}
+      create(){
+        this.g=this.add.graphics();this.label=this.add.text(12,12,"",{fontFamily:"monospace",fontSize:"10px",color:"#b6d98b",alpha:.7});
+        this.setEra(currentEra());
+        this.time.addEvent({delay:1100,loop:true,callback:()=>{if(this.era>=5)this.glitch();}});
+        this.scale.on("resize",()=>this.drawWorld());
+      }
+      setEra(n){this.era=n;this.drawWorld();}
+      face(x,y,size,alpha=1){
+        const g=this.g;g.fillStyle(0xb6d98b,alpha);g.fillRoundedRect(x-size/2,y-size/2,size,size,Math.max(3,size*.18));
+        g.fillStyle(0x10170f,alpha);g.fillCircle(x-size*.18,y-size*.08,size*.07);g.fillCircle(x+size*.18,y-size*.08,size*.07);
+        g.lineStyle(Math.max(1,size*.045),0x10170f,alpha);g.beginPath();g.arc(x,y+size*.12,size*.2,.2,Math.PI-.2,false);g.strokePath();
+      }
+      drawWorld(){
+        if(!this.g)return;const g=this.g,w=this.scale.width,h=this.scale.height;g.clear();this.billboards=[];
+        const bg=this.era>=8?0x100c18:this.era>=7?0x101923:this.era>=5?0x101a16:0x10190f;g.fillStyle(bg,1);g.fillRect(0,0,w,h);
+        if(this.era===0){g.lineStyle(3,0x9d9a70,.8);g.strokePoints([{x:w*.18,y:h*.78},{x:w*.31,y:h*.57},{x:w*.44,y:h*.75},{x:w*.63,y:h*.53},{x:w*.8,y:h*.76}],false);this.face(w*.5,h*.56,Math.min(w,h)*.13,.9);}
+        if(this.era===1){g.fillStyle(0x66634d,1);g.fillRoundedRect(w*.31,h*.32,w*.38,h*.48,5);g.lineStyle(2,0xc5b98a,.7);for(let i=0;i<4;i++)g.strokeLineShape(new Phaser.Geom.Line(w*.37,h*(.4+i*.09),w*.63,h*(.4+i*.09)));this.face(w*.5,h*.55,Math.min(w,h)*.13,.9);}
+        if(this.era>=2&&this.era<=4){g.fillStyle(this.era===4?0x9c865d:0x76684d,1);g.fillRoundedRect(w*.29,h*.25,w*.42,h*.53,3);for(let i=0;i<7;i++){g.lineStyle(1,0x261e13,.65);g.strokeLineShape(new Phaser.Geom.Line(w*.34,h*(.32+i*.06),w*.66,h*(.32+i*.06)));}this.face(w*.5,h*.52,Math.min(w,h)*.12,.85);}
+        if(this.era===5){g.lineStyle(3,0x7c9b69,.8);g.strokeCircle(w*.5,h*.52,Math.min(w,h)*.2);g.fillStyle(0x11180f,.9);g.fillCircle(w*.5,h*.52,Math.min(w,h)*.17);this.face(w*.5,h*.52,Math.min(w,h)*.19,1);for(let i=0;i<12;i++){let a=i*Math.PI/6;g.lineStyle(1,0x9ac47b,.5);g.lineBetween(w*.5+Math.cos(a)*w*.2,h*.52+Math.sin(a)*h*.2,w*.5+Math.cos(a)*w*.34,h*.52+Math.sin(a)*h*.34);}}
+        if(this.era===6){g.fillStyle(0x222b22,1);g.fillRoundedRect(w*.24,h*.25,w*.52,h*.5,18);g.lineStyle(4,0x82916d,1);g.strokeRoundedRect(w*.24,h*.25,w*.52,h*.5,18);g.fillStyle(0x0b130b,1);g.fillRoundedRect(w*.28,h*.3,w*.44,h*.4,25);this.face(w*.5,h*.5,Math.min(w,h)*.2,1);}
+        if(this.era===7||this.era===8){
+          g.fillStyle(this.era===8?0x180f20:0x0b1720,1);g.fillRect(0,0,w,h);
+          const base=h*.88;for(let i=0;i<18;i++){const bw=w/18+2,bh=h*(.22+((i*37)%61)/100);const x=i*bw;g.fillStyle(this.era===8?0x25162b:0x172b33,1);g.fillRect(x,base-bh,bw-3,bh);g.fillStyle(this.era===8?0x8e4b8e:0x47717a,.35);for(let yy=base-bh+8;yy<base-5;yy+=13)for(let xx=x+5;xx<x+bw-6;xx+=10)g.fillRect(xx,yy,3,5);}
+          for(let i=0;i<7;i++){const x=w*(.07+i*.145),y=h*(.25+((i*19)%27)/100),bw=w*.105,bh=h*.12;g.fillStyle(this.era===8?0x7b286e:0x244f54,.95);g.fillRect(x,y,bw,bh);g.lineStyle(2,this.era===8?0xff7ce8:0x9ce6b7,.85);g.strokeRect(x,y,bw,bh);this.face(x+bw/2,y+bh/2,Math.min(bw,bh)*.78,1);this.billboards.push({x,y,bw,bh});}
+          g.fillStyle(this.era===8?0xff77e8:0x9de5b3,.8);g.fillRect(0,h*.08,w,2);this.label.setText(this.era===8?"CIVIL OVERSIGHT // SUBJECTS ONLINE":"GLOBAL NETWORK // SIGNAL EVERYWHERE");
+        }
+      }
+      glitch(){if(this.era<5)return;const w=this.scale.width,h=this.scale.height;for(let i=0;i<3;i++){const y=Phaser.Math.Between(0,h);this.g.fillStyle(this.era>=8?0xff55df:0xb6d98b,Phaser.Math.FloatBetween(.12,.35));this.g.fillRect(0,y,w,Phaser.Math.Between(2,8));}}
+    }
+    const game=new Phaser.Game({type:Phaser.AUTO,parent:"phaser-stage",width:800,height:420,transparent:false,backgroundColor:"#10190f",scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH},render:{antialias:true,roundPixels:true},scene:[MediaEvolutionScene]});
+    game.events.once("ready",()=>{});
+    game.scene.start("MediaEvolution");
+    game.events.on("step",()=>{});
+    const waitScene=()=>{const scene=game.scene.getScene("MediaEvolution");if(scene&&scene.sys.isActive())mediaScene=scene;else requestAnimationFrame(waitScene);};waitScene();
+  };
+  phaserTag.onerror=()=>{$("screenCaption").textContent="PHASER LOAD FAILED · FALLBACK DISPLAY";};
+  document.head.appendChild(phaserTag);
 })();
 </script>
 </body>
