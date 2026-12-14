@@ -88,6 +88,9 @@
     }
     @media(max-width:360px){.wrap{width:calc(100% - 16px)}.masthead{display:block}.signal{margin-top:9px}.screen{height:225px}.machine-wrap{padding:7px}.tv-shell{padding:10px 8px}.readout-value{font-size:15px}.upgrade{grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;padding:8px}.upgrade .cost{font-size:10px}}
     @media(hover:none){.upgrade:hover:not(:disabled){border-color:#454d3e;background:linear-gradient(90deg,#262d22,#171c16)}}
+    .clear-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:#050806ed;backdrop-filter:blur(7px)}
+    .clear-overlay.visible{display:flex}.clear-card{width:min(560px,100%);padding:clamp(24px,5vw,42px);text-align:center;background:linear-gradient(180deg,#1b2419,#0b100c);border:1px solid #9cbd78;box-shadow:0 0 45px #8db66b33,inset 0 0 0 3px #ffffff08;color:#e4e8d9}
+    .clear-kicker{font:700 11px var(--mono);letter-spacing:.3em;color:#b6d98b}.clear-card h2{margin:14px 0 22px;font:900 clamp(25px,6vw,38px)/1.35 var(--mono);color:#d7f3b2;text-shadow:0 0 15px #9bc97888}.clear-card p{font-size:15px;line-height:2;margin:0 0 24px}.clear-card .clear-url{font:10px var(--mono);color:#9ba78d;overflow-wrap:anywhere;margin-top:14px}.share-x{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#d8f0bd;color:#11180f;border:1px solid #d8f0bd;font-weight:900;text-decoration:none;letter-spacing:.04em}.share-x:hover{background:#fff}.clear-note{font-size:10px!important;color:#929985;margin-top:20px!important}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
   </style>
 </head>
@@ -139,10 +142,28 @@
   </div>
   <div class="footer">SIGNAL IS AUTOMATICALLY SAVED IN THIS BROWSER · KEEP WATCHING</div>
 </main>
+<div class="clear-overlay" id="clearOverlay" role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+  <div class="clear-card"><div class="clear-kicker">INSANE CLICKER · END OF SIGNAL</div><h2 id="clearTitle">GAME CLEAR</h2><p>あなたは　新しい社会の　一員となりました</p><a class="share-x" id="shareX" href="#" target="_blank" rel="noopener noreferrer">𝕏 でクリアを投稿する</a><p class="clear-url">https://hcs-s2a125-2025.github.io/games/insane-clicker/</p><p class="clear-note">この画面はクリア記録として保存されます。投稿内容はXで確認してから公開されます。</p></div>
+</div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  const CLEAR_AT=1000000000;
+  const GAME_URL="https://hcs-s2a125-2025.github.io/games/insane-clicker/";
   let mediaScene=null;
+  let gameCleared=false;
+  function finishGame(){
+    if(gameCleared)return;
+    gameCleared=true;
+    save();
+    $("clicker").disabled=true;
+    $("clicker").setAttribute("aria-label","ゲームクリア");
+    $("clearOverlay").classList.add("visible");
+    const shareText="あなたは　新しい社会の　一員となりました\n\n"+GAME_URL+"\n\n#INSANECLICKER";
+    $("shareX").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
+    document.title="GAME CLEAR | INSANE CLICKER";
+  }
+  if((s.lifetimeTotal||0)>=CLEAR_AT)gameCleared=true;
   const face = '<img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="">';
   const fmt = n => {
     if (n < 1000) return Math.floor(n).toLocaleString("ja-JP");
@@ -185,15 +206,16 @@
   function evolve(){const next=currentEra();if(mediaScene)mediaScene.setEra(next);if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
   function render(){
     const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10),era=eras[currentEra()];
+    if(s.lifetimeTotal>=CLEAR_AT&&!gameCleared)finishGame();
     $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;if(mediaScene)mediaScene.setEra(currentEra());
     $("points").textContent=fmt(s.points);
     $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
     $("level").textContent=lv;$("levelName").textContent=levelNames[lv];
     $("bar").style.width=sanity+"%";$("insanityText").textContent=sanity+"%";
-    $("prestige").disabled=s.points<100000;
+    $("prestige").disabled=gameCleared||s.points<100000;
     $("upgrades").innerHTML="";
     defs.forEach(d=>{
-      const c=cost(d),b=document.createElement("button");b.className="upgrade";b.disabled=s.points<c;
+      const c=cost(d),b=document.createElement("button");b.className="upgrade";b.disabled=gameCleared||s.points<c;
       b.innerHTML='<strong>'+d.name+'</strong><span class="cost">'+fmt(c)+' 🫪</span><span class="desc">'+d.desc+' · 所有 '+count(d.id)+'</span>';
       b.addEventListener("click",()=>{if(s.points<c)return;s.points-=c;s.owned[d.id]=count(d.id)+1;render();save();});
       $("upgrades").appendChild(b);
@@ -208,23 +230,26 @@
     document.body.classList.toggle("mad",lv>=5);document.body.classList.toggle("broken",lv>=8);
   }
   $("clicker").addEventListener("click",e=>{
+    if(gameCleared)return;
     const gain=clickPower();s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();
+    if(s.lifetimeTotal>=CLEAR_AT){finishGame();render();return;}
     const f=document.createElement("span");f.className="float";f.textContent="+"+fmt(gain);
     f.style.left=(e.clientX||innerWidth/2)+"px";f.style.top=(e.clientY||innerHeight/2)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),800);
     render();save();
   });
   $("prestige").addEventListener("click",()=>{
-    if(s.points<100000)return;
+    if(gameCleared||s.points<100000)return;
     const earned=Math.max(1,Math.floor(Math.sqrt(s.points/100000)));
     const oldMult=s.mult,oldLifetime=s.lifetimeTotal;s=fresh();s.mult=oldMult*(1+earned*.25);s.insanity=earned;s.total=0;s.lifetimeTotal=oldLifetime;s.era=currentEra();
     $("message").textContent="現実を再構築しました。倍率 ×"+s.mult.toFixed(2);
     render();save();
   });
-  setInterval(()=>{const r=rate();if(r>0){const gain=r/10;s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();render();}},100);
+  setInterval(()=>{const r=rate();if(!gameCleared&&r>0){const gain=r/10;s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();if(s.lifetimeTotal>=CLEAR_AT)finishGame();render();}},100);
   setInterval(()=>{const e=currentEra();if(e>=5){const density=Math.min(18,2+e*2);burstWords(density);}},Math.max(900,2600-currentEra()*170));
   setInterval(save,5000);window.addEventListener("beforeunload",save);
   s.era=currentEra();
   render();
+  if(gameCleared)finishGame();
 
   // Phaser 3 scene: all era backdrops are drawn in-engine; game economy remains compatible.
   const phaserTag=document.createElement("script");
