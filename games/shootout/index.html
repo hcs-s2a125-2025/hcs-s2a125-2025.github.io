@@ -5,43 +5,45 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="食べ物の絵文字キャラクターで戦う、一撃必殺のローカル対戦シューティング。">
 <title>SHOOTOUT — FOOD FIGHT</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/game-hud@0.1.0/dist/core.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/game-hud@0.1.0/dist/skins/futuristic.css">
 <link rel="stylesheet" href="css/style.css">
 
 </head>
-<body>
+<body data-skin="futuristic">
 <header><div class="brand">SHOOTOUT <small>FOOD FIGHT</small></div><a class="back" href="../../">← ホームへ戻る</a></header>
 <main>
 <section id="startScreen" class="screen active">
- <div class="panel start-panel">
+ <div class="panel start-panel"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><header class="p-head"><h3>LOCAL COMBAT SYSTEM</h3></header>
   <div class="eyebrow">ONE HIT. ONE WINNER.</div><div class="logo">SHOOTOUT</div><div class="subtitle">FOOD FIGHT / LOCAL VS</div>
   <div class="food-line">🍉 🥥 🌽 🥑 🍕 🍣 🌮 🍩 🍦 🍫</div>
   <p class="lead">食べ物たちの一撃必殺シューティング。<br>キャラクターごとに異なる通常攻撃・チャージ攻撃・特殊アクションを使いこなせ。<br><b>1発当たれば即決着。回復はありません。</b></p>
-  <div class="button-row"><button class="primary" id="goSelect">キャラクター選択へ</button></div>
+  <div class="button-row"><button class="primary btn btn-primary" id="goSelect">キャラクター選択へ</button></div>
  </div>
 </section>
 <section id="selectScreen" class="screen">
  <div class="selection-wrap">
   <div class="section-title"><div><h1>CHARACTER SELECT</h1><p>対戦する2人のキャラクターを選択してください。</p></div><span class="eyebrow">10 FOOD FIGHTERS</span></div>
-  <div class="turn"><span id="turn1" class="current">1P の選択</span><span id="turn2">2P の選択</span></div>
+  <div class="panel selection-panel"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><header class="p-head"><h3>SELECT YOUR FIGHTER</h3></header><div class="turn"><span id="turn1" class="current">1P の選択</span><span id="turn2">2P の選択</span></div>
   <div id="roster" class="roster"></div><div id="selectionSummary" class="selection-summary">1Pのキャラクターを選んでください。</div>
-  <div class="button-row"><button class="secondary" id="backStart">戻る</button><button class="primary" id="confirmSelect" disabled>2Pの選択へ</button></div>
+  <div class="button-row"><button class="secondary btn btn-neutral" id="backStart">戻る</button><button class="primary btn btn-primary" id="confirmSelect" disabled>2Pの選択へ</button></div></div>
  </div>
 </section>
 <section id="battleScreen" class="screen">
  <div class="section-title"><div><h1>FOOD FIGHT</h1><p>一撃必殺。相手の攻撃を避けて、先に当てろ。</p></div><span class="eyebrow">HIT ONCE TO WIN</span></div>
  <div class="battle-layout">
   <div><div class="arena-frame"><canvas id="arena" class="arena" width="720" height="720" aria-label="SHOOTOUT対戦フィールド"></canvas></div>
-   <div class="battle-actions"><button class="secondary" id="reselect">キャラ選択へ</button><button class="secondary" id="restart">再戦</button></div>
+   <div class="battle-actions"><button class="secondary btn btn-neutral" id="reselect">キャラ選択へ</button><button class="secondary btn btn-neutral" id="restart">再戦</button></div>
   </div>
   <aside class="hud">
-   <div class="hud-card"><h2>PLAYER STATUS</h2><div id="fighter1" class="fighter"></div><div id="fighter2" class="fighter"></div></div>
-   <div class="hud-card"><h2>1P CONTROLS</h2><div class="key-list"><kbd>A</kbd> <kbd>D</kbd> 移動<br><kbd>S</kbd> 長押し / 離して攻撃<br><kbd>Space</kbd> 特殊アクション</div><div class="charge-track"><div id="charge1" class="charge-fill"></div></div></div>
-   <div class="hud-card"><h2>2P CONTROLS</h2><div class="key-list"><kbd>←</kbd> <kbd>→</kbd> 移動<br><kbd>Enter</kbd> 長押し / 離して攻撃<br><kbd>Shift</kbd> 特殊アクション</div><div class="charge-track"><div id="charge2" class="charge-fill pink-fill"></div></div></div>
+   <div class="panel hud-card"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><header class="p-head"><h3>PLAYER STATUS</h3></header><div id="fighter1" class="fighter"></div><div id="fighter2" class="fighter"></div></div>
+   <div class="panel hud-card"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><header class="p-head"><h3>1P CONTROLS</h3></header><div class="key-list"><kbd>A</kbd> <kbd>D</kbd> 移動<br><kbd>S</kbd> 長押し / 離して攻撃<br><kbd>Space</kbd> 特殊アクション</div><div class="charge-track"><div id="charge1" class="charge-fill"></div></div></div>
+   <div class="panel hud-card"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><header class="p-head"><h3>2P CONTROLS</h3></header><div class="key-list"><kbd>←</kbd> <kbd>→</kbd> 移動<br><kbd>Enter</kbd> 長押し / 離して攻撃<br><kbd>Shift</kbd> 特殊アクション</div><div class="charge-track"><div id="charge2" class="charge-fill pink-fill"></div></div></div>
   </aside>
  </div>
 </section>
 </main>
-<div id="resultOverlay" class="overlay hidden"><div class="panel dialog"><div class="eyebrow">MATCH RESULT</div><h2 id="resultTitle">1P WIN</h2><p id="resultText">一撃が決まった。</p><div class="button-row"><button class="primary" id="again">もう一戦</button><button class="secondary" id="toTitle">タイトルへ</button></div></div></div>
+<div id="resultOverlay" class="overlay hidden"><div class="panel dialog"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><header class="p-head"><h3>MATCH RESULT</h3></header><div class="eyebrow">MATCH RESULT</div><h2 id="resultTitle">1P WIN</h2><p id="resultText">一撃が決まった。</p><div class="button-row"><button class="primary btn btn-primary" id="again">もう一戦</button><button class="secondary btn btn-neutral" id="toTitle">タイトルへ</button></div></div></div>
 <footer>SHOOTOUT / FOOD FIGHT</footer>
 <script src="js/game.js" defer></script>
 </body>
