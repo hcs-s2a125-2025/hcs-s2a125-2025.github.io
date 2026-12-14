@@ -221,6 +221,7 @@
   setInterval(()=>{const r=rate();if(r>0){const gain=r/10;s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();render();}},100);
   setInterval(()=>{const e=currentEra();if(e>=5){const density=Math.min(18,2+e*2);burstWords(density);}},Math.max(900,2600-currentEra()*170));
   setInterval(save,5000);window.addEventListener("beforeunload",save);
+  s.era=currentEra();
   render();
 })();
 </script>
