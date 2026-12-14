@@ -18,7 +18,7 @@
     h1{font:900 clamp(25px,4vw,38px)/1 var(--mono);letter-spacing:.045em;margin:0;color:#e7e9dc;text-shadow:2px 2px #3e4936}
     h1 span{color:#b65b4e}.subtitle{font-size:12px;color:var(--muted);margin:8px 0 0}
     .signal{font:11px var(--mono);letter-spacing:.12em;color:#9daa8b;white-space:nowrap}.signal i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:7px}
-    .hud{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-bottom:14px}
+    .hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
     .readout{background:#0c0f0c;border:1px solid var(--edge);box-shadow:inset 0 0 0 2px #ffffff05;padding:10px 14px;min-width:0}
     .readout-label{font:10px var(--mono);letter-spacing:.16em;color:#8f9a81}.readout-value{font:700 clamp(20px,3vw,29px)/1.25 var(--mono);color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.readout small{font-size:10px;color:var(--muted)}
     .game-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);gap:14px;align-items:stretch}
@@ -37,6 +37,10 @@
     #clicker:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}
     .face-icon{display:inline-block;width:1em;height:1em;object-fit:contain;vertical-align:-.16em}.screen-caption{position:absolute;z-index:4;bottom:13px;left:17px;color:#9eb68b;font:10px var(--mono);letter-spacing:.18em;text-shadow:0 0 5px #a7db7c}
     .screen-corner{position:absolute;z-index:4;top:13px;right:17px;color:#8da27d;font:10px var(--mono)}
+    .screen-counter{position:absolute;z-index:4;top:34px;left:50%;transform:translateX(-50%);width:min(76%,420px);padding:7px 12px 8px;text-align:center;background:linear-gradient(180deg,#071008dd,#0b140bd9);border:1px solid #83a76b88;box-shadow:0 0 14px #8db66b22,inset 0 0 12px #7ca85a18;border-radius:4px;pointer-events:none}
+    .counter-label{display:block;color:#9eb68b;font:700 9px var(--mono);letter-spacing:.24em;text-shadow:0 0 5px #a7db7c66}
+    .counter-value{display:block;margin-top:1px;color:#d4f5ad;font:700 clamp(23px,4vw,34px)/1.12 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.035em;white-space:nowrap;text-shadow:0 0 5px #b6e58d,0 0 13px #8cce66;overflow:hidden;text-overflow:clip}
+    .counter-unit{color:#a7c98b;font-size:10px;letter-spacing:.14em;margin-left:5px}
     .tv-controls{display:flex;align-items:center;gap:9px;padding:12px 5px 0}.tv-name{font:10px var(--mono);color:#9b9d8c;letter-spacing:.12em;margin-right:auto}
     .knob{width:18px;height:18px;border-radius:50%;border:2px solid #686b5d;background:radial-gradient(circle at 35% 30%,#77796a,#252820 65%);box-shadow:1px 2px 3px #000}
     .speaker{width:58px;height:19px;border-radius:3px;background:repeating-linear-gradient(to bottom,#0a0c09 0 2px,#45483d 2px 3px);opacity:.8;margin-left:7px}
@@ -71,7 +75,7 @@
     @media(max-width:680px){
       .wrap{width:calc(100% - 22px)}header{height:52px}main{padding:18px 0 calc(28px + env(safe-area-inset-bottom))}
       .masthead{align-items:start;margin-bottom:13px}.signal{font-size:9px;margin-top:4px}
-      .hud{grid-template-columns:1.2fr 1fr 1fr;gap:5px;margin-bottom:10px}
+      .hud{grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px}
       .readout{padding:8px 7px}.readout-label{font-size:8px;letter-spacing:.08em}.readout-value{font-size:clamp(16px,5vw,22px)}.readout small{font-size:9px}
       .game-grid{grid-template-columns:1fr;gap:10px}.machine-wrap{padding:10px}
       .tv-shell{padding:13px 12px 10px;border-radius:19px 19px 15px 15px}
@@ -95,7 +99,6 @@
     <div class="signal"><i></i><span id="signalText">SIGNAL STABLE</span></div>
   </div>
   <section class="hud" aria-label="ゲーム状況">
-    <div class="readout"><div class="readout-label">🫪 TOTAL SIGNAL</div><div class="readout-value" id="points">0</div><small>現在の所持数</small></div>
     <div class="readout"><div class="readout-label">PER SECOND</div><div class="readout-value" id="perSecond">0</div><small>自動受信量</small></div>
     <div class="readout"><div class="readout-label">PER CLICK</div><div class="readout-value" id="perClick">1</div><small>手動受信量</small></div>
   </section>
@@ -106,13 +109,14 @@
         <div class="screen-frame">
           <div class="screen" id="screen">
             <span class="screen-corner" id="screenCorner">CH 01 / LIVE</span>
+            <div class="screen-counter" aria-live="polite" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">🫪 IN MEMORY</span></div>
             <button id="clicker" aria-label="テレビ画面の🫪をクリック"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="🫪"></button>
             <span class="screen-caption" id="screenCaption">TOUCH TO RECEIVE</span>
           </div>
         </div>
         <div class="tv-controls"><span class="tv-name">INSANE TELEVISION</span><span class="knob"></span><span class="knob"></span><span class="knob"></span><span class="speaker"></span><span class="power"></span></div>
       </div>
-      <div class="click-status"><span id="clickHint">画面をクリック / タップ</span><strong id="mainCount">0 🫪</strong></div>
+      <div class="click-status"><span id="clickHint">画面をクリック / タップ</span><strong>TOUCH THE SIGNAL</strong></div>
     </section>
     <aside class="side">
       <section class="panel">
@@ -163,7 +167,7 @@
   function save(){try{localStorage.setItem("insane-clicker-save",JSON.stringify(s));}catch{}}
   function render(){
     const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10);
-    $("points").textContent=fmt(s.points);$("mainCount").textContent=fmt(s.points)+" 🫪";
+    $("points").textContent=fmt(s.points);
     $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
     $("level").textContent=lv;$("levelName").textContent=levelNames[lv];
     $("bar").style.width=sanity+"%";$("insanityText").textContent=sanity+"%";
