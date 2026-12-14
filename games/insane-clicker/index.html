@@ -29,10 +29,13 @@
     .tv-shell:before{content:"";position:absolute;inset:5px;border:1px solid #ffffff12;border-radius:19px;pointer-events:none}
     .screen-frame{position:relative;padding:12px;background:#080b08;border-radius:48% 48% 43% 43% / 5% 5% 5% 5%;box-shadow:inset 0 0 15px #000,0 0 0 2px #090b08}
     .screen{height:clamp(260px,35vw,390px);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:48% 48% 43% 43% / 5% 5% 5% 5%;background:radial-gradient(ellipse at center,#293d24 0%,#152016 52%,#080e09 100%);box-shadow:inset 0 0 40px 12px #000c,inset 0 0 8px 2px #8db66b55;isolation:isolate}
+    #phaser-stage{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+    #phaser-stage canvas{display:block!important;width:100%!important;height:100%!important}
+    .media-device,.insane-backdrop{display:none!important}
     .screen:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.18) 1px,transparent 3px);opacity:.7}
     .screen:after{content:"";position:absolute;inset:-30%;z-index:3;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#d8ffc20b 48%,#e5ffcf20 50%,#d8ffc208 53%,transparent 60%);transform:translateX(-35%);animation:scan 8s linear infinite}
     @keyframes scan{to{transform:translateX(35%)}}
-    #clicker{position:relative;z-index:1;border:0;background:transparent;color:var(--green);font-size:clamp(125px,22vw,220px);line-height:1;padding:12px;cursor:pointer;filter:drop-shadow(0 0 14px #a5d47c88);transition:transform .08s,filter .15s;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+    #clicker{position:relative;z-index:5;border:0;background:transparent;color:var(--green);font-size:clamp(125px,22vw,220px);line-height:1;padding:12px;cursor:pointer;filter:drop-shadow(0 0 14px #a5d47c88);transition:transform .08s,filter .15s;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
     #clicker:active{transform:scale(.9);filter:drop-shadow(0 0 27px #c4ff8e)}
     #clicker:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}
     .face-icon{display:inline-block;width:1em;height:1em;object-fit:contain;vertical-align:-.16em}.screen-caption{position:absolute;z-index:4;bottom:13px;left:17px;color:#9eb68b;font:10px var(--mono);letter-spacing:.18em;text-shadow:0 0 5px #a7db7c}
@@ -199,8 +202,21 @@
   const rate=()=>defs.reduce((v,d)=>v+(d.rate||0)*count(d.id),0)*s.mult*defs.reduce((v,d)=>v*(d.mult?Math.pow(d.mult,count(d.id)):1),1);
   const cost=d=>Math.floor(d.base*Math.pow(d.scale,count(d.id)));
   const level=()=>Math.min(10,Math.floor(Math.log10(Math.max(1,s.total+1))*1.7));
-  function save(){try{localStorage.setItem("insane-clicker-save",JSON.stringify(s));}catch{}}
+  function save(){try{s.lastAccrualAt=lastAccrualAt;localStorage.setItem("insane-clicker-save",JSON.stringify(s));}catch{}}
+  let lastAccrualAt=Number(s.lastAccrualAt)||Date.now();
+  function accrueElapsed(){
+    const now=Date.now();
+    const elapsed=Math.max(0,Math.min((now-lastAccrualAt)/1000,8*60*60));
+    lastAccrualAt=now;
+    if(elapsed<=0||gameCleared)return 0;
+    const gain=rate()*elapsed;
+    if(gain>0){s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();if(s.lifetimeTotal>=CLEAR_AT)finishGame();}
+    return gain;
+  }
   const currentEra=()=>{let i=0;for(let n=0;n<eras.length;n++)if(s.lifetimeTotal>=eras[n].at)i=n;return i;};
+  // Catch up production from real elapsed time, including suspended/background tabs.
+  if(!Number.isFinite(Number(s.lastAccrualAt)))lastAccrualAt=Date.now();
+  const offlineGain=accrueElapsed();
   function burstWords(amount=12){const layer=$("insaneBackdrop");for(let i=0;i<amount;i++){if(layer.childElementCount>34)layer.firstElementChild.remove();const w=document.createElement("span");w.className="insane-word";w.textContent="INSANE";w.style.left=(8+Math.random()*84)+"%";w.style.top=(25+Math.random()*65)+"%";w.style.setProperty("--dx",((Math.random()-.5)*260)+"px");w.style.setProperty("--dy",(-35-Math.random()*180)+"px");w.style.setProperty("--scale",(.6+Math.random()*2.2));w.style.setProperty("--rot",((Math.random()-.5)*100)+"deg");if(Math.random()>.82)w.style.color="#d76d61";layer.appendChild(w);setTimeout(()=>w.remove(),1900);}}
   function evolve(){const next=currentEra();if(mediaScene)mediaScene.setEra(next);if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
   function render(){
@@ -239,15 +255,19 @@
   $("prestige").addEventListener("click",()=>{
     if(gameCleared||s.points<100000)return;
     const earned=Math.max(1,Math.floor(Math.sqrt(s.points/100000)));
-    const oldMult=s.mult,oldLifetime=s.lifetimeTotal;s=fresh();s.mult=oldMult*(1+earned*.25);s.insanity=earned;s.total=0;s.lifetimeTotal=oldLifetime;s.era=currentEra();
+    const oldMult=s.mult,oldLifetime=s.lifetimeTotal;s=fresh();s.mult=oldMult*(1+earned*.25);s.insanity=earned;s.total=0;s.lifetimeTotal=oldLifetime;s.era=currentEra();lastAccrualAt=Date.now();s.lastAccrualAt=lastAccrualAt;
     $("message").textContent="現実を再構築しました。倍率 ×"+s.mult.toFixed(2);
     render();save();
   });
-  setInterval(()=>{const r=rate();if(!gameCleared&&r>0){const gain=r/10;s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();if(s.lifetimeTotal>=CLEAR_AT)finishGame();render();}},100);
+  setInterval(()=>{const gain=accrueElapsed();if(gain>0){render();save();}},1000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){accrueElapsed();save();}else{const gain=accrueElapsed();if(gain>0)render();save();}});
+  window.addEventListener("pageshow",()=>{const gain=accrueElapsed();if(gain>0)render();save();});
+  window.addEventListener("beforeunload",()=>{accrueElapsed();save();});
   setInterval(()=>{const e=currentEra();if(e>=5){const density=Math.min(18,2+e*2);burstWords(density);}},Math.max(900,2600-currentEra()*170));
-  setInterval(save,5000);window.addEventListener("beforeunload",save);
+  setInterval(save,5000);
   s.era=currentEra();
   render();
+  if(offlineGain>0){$("message").textContent="離席中に "+fmt(offlineGain)+" 🫪 を受信しました。";render();}
   if(gameCleared)finishGame();
 
   // Phaser 3 scene: all era backdrops are drawn in-engine; game economy remains compatible.
