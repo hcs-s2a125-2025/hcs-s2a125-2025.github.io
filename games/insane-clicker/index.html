@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151916">
   <meta name="description" content="🫪をクリックして、正気を失うインクリメンタルゲーム。">
   <title>🫪 INSANE CLICKER</title>
@@ -33,6 +33,39 @@
     @keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.03)}}
     body.broken .subtitle{letter-spacing:.3em}body.broken .eyebrow{animation:blink .7s infinite}@keyframes blink{50%{opacity:.25}}
     @media(max-width:720px){.layout{grid-template-columns:1fr}.click-panel{min-height:340px}.side{display:grid;grid-template-columns:1fr}.stats{gap:6px}.stat{padding:10px 5px}.stat-label{font-size:10px}}
+    @media(max-width:720px){
+      .wrap{width:min(100% - 24px,560px)}
+      main{padding:24px 0 calc(36px + env(safe-area-inset-bottom))}
+      header{height:58px}
+      .layout{grid-template-columns:1fr;gap:12px}
+      .click-panel{min-height:320px;padding:20px 14px}
+      .side{display:flex;gap:12px}
+      .panel{padding:15px}
+      .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+      .stat{padding:10px 4px;min-width:0}
+      .stat-label{font-size:clamp(9px,2.5vw,11px);white-space:nowrap}
+      .stat-value{font-size:clamp(16px,5vw,23px);overflow-wrap:anywhere}
+      #clicker{font-size:clamp(108px,32vw,150px);padding:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+      .click-hint{font-size:13px;margin-top:12px}
+      .upgrade{min-height:60px;padding:12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+      .prestige{min-height:48px;touch-action:manipulation}
+      button{font:inherit}
+    }
+    @media(max-width:380px){
+      .wrap{width:calc(100% - 20px)}
+      .click-panel{min-height:290px}
+      .stat-label{letter-spacing:-.03em}
+      .upgrade{grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;padding:10px}
+      .upgrade .cost{font-size:11px}
+      .panel{padding:12px}
+    }
+    @media(hover:none){
+      #clicker:hover{filter:drop-shadow(0 10px 24px #0008)}
+      .upgrade:hover:not(:disabled){border-color:var(--line);background:var(--panel2)}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    }
   </style>
 </head>
 <body>
