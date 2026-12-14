@@ -24,23 +24,24 @@
     .game-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);gap:14px;align-items:stretch}
     .machine-wrap{min-width:0;background:#0b0d0b;border:1px solid #626957;padding:14px;box-shadow:0 12px 34px #0008,inset 0 0 0 3px #ffffff08;position:relative}
     .machine-top{display:flex;justify-content:space-between;align-items:center;padding:0 3px 10px;color:#8e9782;font:10px var(--mono);letter-spacing:.16em}
-    .machine-top .rec{color:#d06d5c}.machine-top .rec:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#d65b4c;margin-right:6px;box-shadow:0 0 8px #d65b4c}
-    .tv-shell{position:relative;padding:20px 20px 14px;background:linear-gradient(135deg,#34372f,#171a16 35%,#282b24 70%,#11130f);border:2px solid #5b6052;border-radius:25px 25px 19px 19px;box-shadow:inset 2px 2px 3px #ffffff26,inset -4px -5px 8px #000b,0 7px 15px #000b}
-    .tv-shell:before{content:"";position:absolute;inset:5px;border:1px solid #ffffff12;border-radius:19px;pointer-events:none}
-    .screen-frame{position:relative;padding:12px;background:#080b08;border-radius:48% 48% 43% 43% / 5% 5% 5% 5%;box-shadow:inset 0 0 15px #000,0 0 0 2px #090b08}
-    .screen{height:clamp(260px,35vw,390px);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:48% 48% 43% 43% / 5% 5% 5% 5%;background:radial-gradient(ellipse at center,#293d24 0%,#152016 52%,#080e09 100%);box-shadow:inset 0 0 40px 12px #000c,inset 0 0 8px 2px #8db66b55;isolation:isolate}
+    .screen{height:clamp(300px,39vw,460px);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #56634b;border-radius:8px;background:radial-gradient(ellipse at center,#293d24 0%,#152016 52%,#080e09 100%);box-shadow:inset 0 0 40px 12px #000c,inset 0 0 8px 2px #8db66b55;isolation:isolate}
+    #phaser-stage{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+    #phaser-stage canvas{display:block!important;width:100%!important;height:100%!important}
+    .media-device,.insane-backdrop{display:none!important}
+    .screen:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.18) 1px,transparent 3px);opacity:.7}
+    .screen:after{content:"";position:absolute;inset:-30%;z-index:3;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#d8ffc20b 48%,#e5ffcf20 50%,#d8ffc208 53%,transparent 60%);transform:translateX(-35%);animation:scan 8s linear infinite}
     #phaser-stage{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
     #phaser-stage canvas{display:block!important;width:100%!important;height:100%!important}
     .media-device,.insane-backdrop{display:none!important}
     .screen:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.18) 1px,transparent 3px);opacity:.7}
     .screen:after{content:"";position:absolute;inset:-30%;z-index:3;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#d8ffc20b 48%,#e5ffcf20 50%,#d8ffc208 53%,transparent 60%);transform:translateX(-35%);animation:scan 8s linear infinite}
     @keyframes scan{to{transform:translateX(35%)}}
-    #clicker{position:relative;z-index:5;border:0;background:transparent;color:var(--green);font-size:clamp(125px,22vw,220px);line-height:1;padding:12px;cursor:pointer;filter:drop-shadow(0 0 14px #a5d47c88);transition:transform .08s,filter .15s;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
-    #clicker:active{transform:scale(.9);filter:drop-shadow(0 0 27px #c4ff8e)}
+    #clicker{position:absolute;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);border:0;background:#10170fbb;color:var(--green);font-size:clamp(58px,10vw,88px);line-height:1;padding:4px 10px;border:1px solid #a9cc83aa;border-radius:12px;cursor:pointer;filter:drop-shadow(0 0 14px #a5d47c88);transition:transform .08s,filter .15s;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+    #clicker:active{transform:translateX(-50%) scale(.9);filter:drop-shadow(0 0 27px #c4ff8e)}
     #clicker:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:12px}
     .face-icon{display:inline-block;width:1em;height:1em;object-fit:contain;vertical-align:-.16em}.screen-caption{position:absolute;z-index:4;bottom:13px;left:17px;color:#9eb68b;font:10px var(--mono);letter-spacing:.18em;text-shadow:0 0 5px #a7db7c}
     .screen-corner{position:absolute;z-index:4;top:13px;right:17px;color:#8da27d;font:10px var(--mono)}
-    .screen-counter{position:absolute;z-index:4;top:34px;left:50%;transform:translateX(-50%);width:min(76%,420px);padding:7px 12px 8px;text-align:center;background:linear-gradient(180deg,#071008dd,#0b140bd9);border:1px solid #83a76b88;box-shadow:0 0 14px #8db66b22,inset 0 0 12px #7ca85a18;border-radius:4px;pointer-events:none}
+     .screen-counter{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);width:min(76%,420px);padding:7px 12px 8px;text-align:center;background:linear-gradient(180deg,#071008dd,#0b140bd9);border:1px solid #83a76b88;box-shadow:0 0 14px #8db66b22,inset 0 0 12px #7ca85a18;border-radius:4px;pointer-events:none}
     .counter-label{display:block;color:#9eb68b;font:700 9px var(--mono);letter-spacing:.24em;text-shadow:0 0 5px #a7db7c66}
     .counter-value{display:block;margin-top:1px;color:#d4f5ad;font:700 clamp(23px,4vw,34px)/1.12 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.035em;white-space:nowrap;text-shadow:0 0 5px #b6e58d,0 0 13px #8cce66;overflow:hidden;text-overflow:clip}
     .counter-unit{color:#a7c98b;font-size:10px;letter-spacing:.14em;margin-left:5px}
@@ -109,21 +110,16 @@
     <div class="readout"><div class="readout-label">PER CLICK</div><div class="readout-value" id="perClick">1</div><small>手動受信量</small></div>
   </section>
   <div class="game-grid">
-    <section class="machine-wrap" aria-label="クリック用テレビ">
-      <div class="machine-top"><span>MODEL TVC-88 · CRT DISPLAY</span><span class="rec" id="recording">REC</span></div>
-      <div class="tv-shell">
-        <div class="screen-frame">
-          <div class="screen" id="screen" data-era="0">
-            <div class="insane-backdrop" id="insaneBackdrop" aria-hidden="true"></div>
-            <div id="phaser-stage" aria-hidden="true"></div>
-            <div class="media-device"><span class="media-icon" id="mediaIcon">🪵</span><span class="media-title" id="mediaTitle">GROUND MARKS</span></div>
-            <span class="screen-corner" id="screenCorner">CH 01 / LIVE</span>
-            <div class="screen-counter" aria-live="polite" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">🫪 IN MEMORY</span></div>
-            <button id="clicker" aria-label="テレビ画面の🫪をクリック"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="🫪"></button>
-            <span class="screen-caption" id="screenCaption">TOUCH TO RECEIVE</span>
-          </div>
-        </div>
-        <div class="tv-controls"><span class="tv-name">INSANE TELEVISION</span><span class="knob"></span><span class="knob"></span><span class="knob"></span><span class="speaker"></span><span class="power"></span></div>
+    <section class="machine-wrap" aria-label="現在の情報媒体">
+      <div class="machine-top"><span id="stageLabel">MEDIA FORM · 01</span><span id="stageThreshold">累計 0 INSANE</span></div>
+      <div class="screen" id="screen" data-era="0">
+        <div class="insane-backdrop" id="insaneBackdrop" aria-hidden="true"></div>
+        <div id="phaser-stage" aria-hidden="true"></div>
+        <div class="media-device"><span class="media-icon" id="mediaIcon">🪵</span><span class="media-title" id="mediaTitle">BRANCH</span></div>
+        <span class="screen-corner" id="screenCorner">MEDIA 01 / 09</span>
+        <div class="screen-counter" aria-live="polite" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">INSANE</span></div>
+        <button id="clicker" aria-label="INSANEをクリック"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="INSANE"></button>
+        <span class="screen-caption" id="screenCaption">TOUCH TO RECEIVE</span>
       </div>
       <div class="click-status"><span id="clickHint">画面をクリック / タップ</span><strong>TOUCH THE SIGNAL</strong></div>
     </section>
@@ -184,15 +180,15 @@
   ];
   const levelNames=["正常","少し変","違和感","不穏","混乱","異常","危険","崩壊","理解不能","現実の外","🫪"];
   const eras=[
-    {at:0,name:"地面の落書き",title:"GROUND MARKS",icon:"🪵",event:"最初の記録が残された。"},
-    {at:100,name:"石板",title:"STONE TABLET",icon:"🪨",event:"情報は石に刻まれ、消えなくなった。"},
-    {at:1000,name:"粘土板と巻物",title:"CLAY & SCROLL",icon:"📜",event:"記録は持ち運ばれ、遠くへ運ばれる。"},
-    {at:10000,name:"書物",title:"MANUSCRIPT",icon:"📖",event:"知識は複製され、蓄積し始めた。"},
-    {at:100000,name:"印刷物",title:"PRINT MEDIA",icon:"📰",event:"同じ情報が、一度に大勢へ届き始めた。"},
-    {at:1000000,name:"ラジオ",title:"RADIO BROADCAST",icon:"📻",event:"声が距離を越え、見えない場所へ届く。"},
-    {at:10000000,name:"テレビ",title:"TELEVISION",icon:"📺",event:"映像が人々の部屋へ入り込んだ。"},
-    {at:100000000,name:"インターネット",title:"GLOBAL NETWORK",icon:"💻",event:"情報は網となり、世界を覆い始めた。"},
-    {at:1000000000,name:"未知の媒体",title:"UNKNOWN MEDIUM",icon:"🌀",event:"もはや媒体が情報を運んでいるのではない。"}
+    {at:0,name:"地面の落書き",display:"木の枝",title:"BRANCH",icon:"🪵",event:"地面に最初の印を刻む。"},
+    {at:100,name:"石板",display:"石板",title:"STONE TABLET",icon:"🪨",event:"記録は石に刻まれた。"},
+    {at:1000,name:"粘土板・巻物",display:"巻物",title:"SCROLL",icon:"📜",event:"情報を巻き、持ち運ぶ。"},
+    {at:10000,name:"書物",display:"本",title:"BOOK",icon:"📖",event:"知識はページの中に蓄積される。"},
+    {at:100000,name:"印刷物",display:"新聞",title:"NEWSPAPER",icon:"📰",event:"同じ情報が大量に複製される。"},
+    {at:1000000,name:"ラジオ",display:"ラジオ",title:"RADIO",icon:"📻",event:"音声が遠くの人々へ届く。"},
+    {at:10000000,name:"テレビ",display:"テレビ",title:"TELEVISION",icon:"📺",event:"映像が家庭へ入り込む。"},
+    {at:100000000,name:"インターネット",display:"コンピューター",title:"COMPUTER",icon:"💻",event:"情報がネットワークで結ばれる。"},
+    {at:1000000000,name:"未知の媒体",display:"謎の存在",title:"UNKNOWN PRESENCE",icon:"🌀",event:"情報を伝える媒体そのものが、存在へと変わった。"}
   ];
   const fresh=()=>({points:0,owned:{},mult:1,insanity:0,total:0,lifetimeTotal:0,era:0});
   let s=fresh();
@@ -218,11 +214,11 @@
   if(!Number.isFinite(Number(s.lastAccrualAt)))lastAccrualAt=Date.now();
   const offlineGain=accrueElapsed();
   function burstWords(amount=12){const layer=$("insaneBackdrop");for(let i=0;i<amount;i++){if(layer.childElementCount>34)layer.firstElementChild.remove();const w=document.createElement("span");w.className="insane-word";w.textContent="INSANE";w.style.left=(8+Math.random()*84)+"%";w.style.top=(25+Math.random()*65)+"%";w.style.setProperty("--dx",((Math.random()-.5)*260)+"px");w.style.setProperty("--dy",(-35-Math.random()*180)+"px");w.style.setProperty("--scale",(.6+Math.random()*2.2));w.style.setProperty("--rot",((Math.random()-.5)*100)+"deg");if(Math.random()>.82)w.style.color="#d76d61";layer.appendChild(w);setTimeout(()=>w.remove(),1900);}}
-  function evolve(){const next=currentEra();if(mediaScene)mediaScene.setEra(next);if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
+  function evolve(){const next=currentEra();if(mediaScene)mediaScene.setEra(next);if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;$("stageLabel").textContent="MEDIA FORM · "+String(next+1).padStart(2,"0");$("stageThreshold").textContent="累計 "+fmt(era.at)+" INSANE";const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
   function render(){
     const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10),era=eras[currentEra()];
     if(s.lifetimeTotal>=CLEAR_AT&&!gameCleared)finishGame();
-    $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;if(mediaScene)mediaScene.setEra(currentEra());
+    $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;$("stageLabel").textContent="MEDIA FORM · "+String(currentEra()+1).padStart(2,"0");$("stageThreshold").textContent="累計 "+fmt(era.at)+" INSANE";$("screenCorner").textContent="STAGE "+String(currentEra()+1).padStart(2,"0")+" / 09";if(mediaScene)mediaScene.setEra(currentEra());
     $("points").textContent=fmt(s.points);
     $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
     $("level").textContent=lv;$("levelName").textContent=levelNames[lv];
@@ -290,17 +286,35 @@
       }
       drawWorld(){
         if(!this.g)return;const g=this.g,w=this.scale.width,h=this.scale.height;g.clear();this.billboards=[];
-        const bg=this.era>=8?0x100c18:this.era>=7?0x101923:this.era>=5?0x101a16:0x10190f;g.fillStyle(bg,1);g.fillRect(0,0,w,h);
-        if(this.era===0){g.lineStyle(3,0x9d9a70,.8);g.strokePoints([{x:w*.18,y:h*.78},{x:w*.31,y:h*.57},{x:w*.44,y:h*.75},{x:w*.63,y:h*.53},{x:w*.8,y:h*.76}],false);this.face(w*.5,h*.56,Math.min(w,h)*.13,.9);}
-        if(this.era===1){g.fillStyle(0x66634d,1);g.fillRoundedRect(w*.31,h*.32,w*.38,h*.48,5);g.lineStyle(2,0xc5b98a,.7);for(let i=0;i<4;i++)g.strokeLineShape(new Phaser.Geom.Line(w*.37,h*(.4+i*.09),w*.63,h*(.4+i*.09)));this.face(w*.5,h*.55,Math.min(w,h)*.13,.9);}
-        if(this.era>=2&&this.era<=4){g.fillStyle(this.era===4?0x9c865d:0x76684d,1);g.fillRoundedRect(w*.29,h*.25,w*.42,h*.53,3);for(let i=0;i<7;i++){g.lineStyle(1,0x261e13,.65);g.strokeLineShape(new Phaser.Geom.Line(w*.34,h*(.32+i*.06),w*.66,h*(.32+i*.06)));}this.face(w*.5,h*.52,Math.min(w,h)*.12,.85);}
-        if(this.era===5){g.lineStyle(3,0x7c9b69,.8);g.strokeCircle(w*.5,h*.52,Math.min(w,h)*.2);g.fillStyle(0x11180f,.9);g.fillCircle(w*.5,h*.52,Math.min(w,h)*.17);this.face(w*.5,h*.52,Math.min(w,h)*.19,1);for(let i=0;i<12;i++){let a=i*Math.PI/6;g.lineStyle(1,0x9ac47b,.5);g.lineBetween(w*.5+Math.cos(a)*w*.2,h*.52+Math.sin(a)*h*.2,w*.5+Math.cos(a)*w*.34,h*.52+Math.sin(a)*h*.34);}}
-        if(this.era===6){g.fillStyle(0x222b22,1);g.fillRoundedRect(w*.24,h*.25,w*.52,h*.5,18);g.lineStyle(4,0x82916d,1);g.strokeRoundedRect(w*.24,h*.25,w*.52,h*.5,18);g.fillStyle(0x0b130b,1);g.fillRoundedRect(w*.28,h*.3,w*.44,h*.4,25);this.face(w*.5,h*.5,Math.min(w,h)*.2,1);}
-        if(this.era===7||this.era===8){
-          g.fillStyle(this.era===8?0x180f20:0x0b1720,1);g.fillRect(0,0,w,h);
-          const base=h*.88;for(let i=0;i<18;i++){const bw=w/18+2,bh=h*(.22+((i*37)%61)/100);const x=i*bw;g.fillStyle(this.era===8?0x25162b:0x172b33,1);g.fillRect(x,base-bh,bw-3,bh);g.fillStyle(this.era===8?0x8e4b8e:0x47717a,.35);for(let yy=base-bh+8;yy<base-5;yy+=13)for(let xx=x+5;xx<x+bw-6;xx+=10)g.fillRect(xx,yy,3,5);}
-          for(let i=0;i<7;i++){const x=w*(.07+i*.145),y=h*(.25+((i*19)%27)/100),bw=w*.105,bh=h*.12;g.fillStyle(this.era===8?0x7b286e:0x244f54,.95);g.fillRect(x,y,bw,bh);g.lineStyle(2,this.era===8?0xff7ce8:0x9ce6b7,.85);g.strokeRect(x,y,bw,bh);this.face(x+bw/2,y+bh/2,Math.min(bw,bh)*.78,1);this.billboards.push({x,y,bw,bh});}
-          g.fillStyle(this.era===8?0xff77e8:0x9de5b3,.8);g.fillRect(0,h*.08,w,2);this.label.setText(this.era===8?"CIVIL OVERSIGHT // SUBJECTS ONLINE":"GLOBAL NETWORK // SIGNAL EVERYWHERE");
+        const bg=[0x20251a,0x25271f,0x29251d,0x20251f,0x25231e,0x101b19,0x101713,0x101923,0x100c18][this.era];g.fillStyle(bg,1);g.fillRect(0,0,w,h);
+        const cx=w*.5,unit=Math.min(w,h);
+        const line=(x1,y1,x2,y2,color=0xaaa27d,alpha=.8,thick=2)=>{g.lineStyle(thick,color,alpha);g.lineBetween(x1,y1,x2,y2);};
+        if(this.era===0){
+          g.fillStyle(0x554b35,1);g.fillEllipse(cx,h*.78,w*.68,h*.2);
+          line(cx,h*.67,cx-w*.16,h*.51,0xb5a16d,1,6);line(cx,h*.67,cx+w*.17,h*.48,0xb5a16d,1,6);this.face(cx,h*.39,unit*.16,1);
+        }else if(this.era===1){
+          g.fillStyle(0x77745e,1);g.fillRoundedRect(cx-w*.2,h*.23,w*.4,h*.53,10);g.lineStyle(5,0xb0a987,1);g.strokeRoundedRect(cx-w*.2,h*.23,w*.4,h*.53,10);
+          for(let i=0;i<5;i++)line(w*.39,h*(.33+i*.075),w*.61,h*(.33+i*.075),0x302f25,.8,3);this.face(cx,h*.55,unit*.11,.9);
+        }else if(this.era===2){
+          g.fillStyle(0xb69a69,1);g.fillRoundedRect(cx-w*.25,h*.3,w*.5,h*.38,8);g.fillStyle(0xdbc18d,1);g.fillRoundedRect(cx-w*.22,h*.32,w*.44,h*.34,5);
+          for(let i=0;i<6;i++)line(w*.34,h*(.38+i*.045),w*.66,h*(.38+i*.045),0x66533a,.7,2);g.fillStyle(0x80613b,1);g.fillCircle(cx-w*.25,h*.49,h*.07);g.fillCircle(cx+w*.25,h*.49,h*.07);this.face(cx,h*.5,unit*.1,.95);
+        }else if(this.era===3){
+          g.fillStyle(0x4b2e1e,1);g.fillRoundedRect(cx-w*.24,h*.27,w*.48,h*.46,8);g.fillStyle(0xd4bd8c,1);g.fillRoundedRect(cx-w*.21,h*.29,w*.42,h*.42,4);g.fillStyle(0xb49a68,1);g.fillRect(cx-2,h*.3,4,h*.4);
+          for(let i=0;i<7;i++){line(w*.34,h*(.36+i*.045),w*.48,h*(.36+i*.045),0x756044,.6,2);line(w*.52,h*(.36+i*.045),w*.66,h*(.36+i*.045),0x756044,.6,2);}this.face(cx,h*.54,unit*.09,.9);
+        }else if(this.era===4){
+          g.fillStyle(0xe0d6b9,1);g.fillRect(cx-w*.29,h*.23,w*.58,h*.55);g.fillStyle(0x38382e,1);g.fillRect(cx-w*.25,h*.27,w*.5,h*.07);
+          for(let col=0;col<3;col++)for(let row=0;row<6;row++)line(cx-w*.25+col*w*.17,h*(.38+row*.055),cx-w*.11+col*w*.17,h*(.38+row*.055),0x77705d,.8,2);g.fillStyle(0x8e8063,1);g.fillRect(cx-w*.07,h*.39,w*.14,h*.16);this.face(cx,h*.47,unit*.075,.95);
+        }else if(this.era===5){
+          g.fillStyle(0x343c32,1);g.fillRoundedRect(cx-w*.25,h*.32,w*.5,h*.36,20);g.lineStyle(5,0x8a987a,1);g.strokeRoundedRect(cx-w*.25,h*.32,w*.5,h*.36,20);g.fillStyle(0x0b120e,1);g.fillRoundedRect(cx-w*.19,h*.37,w*.38,h*.19,10);g.lineStyle(3,0xa4bb87,.8);g.strokeCircle(cx,h*.465,unit*.08);
+          for(let i=0;i<5;i++)g.fillCircle(cx-w*.13+i*w*.065,h*.62,4);this.face(cx,h*.465,unit*.07,1);
+        }else if(this.era===6){
+          g.fillStyle(0x343b32,1);g.fillRoundedRect(cx-w*.3,h*.23,w*.6,h*.48,20);g.lineStyle(5,0x929b84,1);g.strokeRoundedRect(cx-w*.3,h*.23,w*.6,h*.48,20);g.fillStyle(0x09120c,1);g.fillRoundedRect(cx-w*.26,h*.27,w*.52,h*.4,16);this.face(cx,h*.47,unit*.19,1);g.fillStyle(0x626c58,1);g.fillTriangle(cx-w*.12,h*.72,cx+w*.12,h*.72,cx,h*.82);
+        }else if(this.era===7){
+          g.fillStyle(0x252e32,1);g.fillRoundedRect(cx-w*.31,h*.2,w*.62,h*.48,12);g.lineStyle(5,0x87958f,1);g.strokeRoundedRect(cx-w*.31,h*.2,w*.62,h*.48,12);g.fillStyle(0x071018,1);g.fillRect(cx-w*.28,h*.23,w*.56,h*.42);
+          for(let i=0;i<6;i++)line(cx-w*.23,h*(.29+i*.055),cx+w*.2,h*(.29+i*.055),0x4e9c9a,.55,2);this.face(cx,h*.43,unit*.13,1);g.fillStyle(0x59665f,1);g.fillRect(cx-w*.035,h*.68,w*.07,h*.09);g.fillRoundedRect(cx-w*.16,h*.77,w*.32,h*.035,4);
+        }else{
+          g.fillStyle(0x201126,1);g.fillCircle(cx,h*.47,unit*.22);g.lineStyle(3,0xd66bc4,.9);g.strokeCircle(cx,h*.47,unit*.22);
+          for(let i=0;i<4;i++){g.lineStyle(2,0xa65ca4,.55);g.strokeEllipse(cx,h*.47,unit*(.28+i*.09),unit*(.12+i*.07));}g.fillStyle(0x090b12,.9);g.fillCircle(cx,h*.47,unit*.13);this.face(cx,h*.47,unit*.18,1);g.fillStyle(0xff91e9,.9);g.fillCircle(cx,h*.47,5);this.label.setText("UNKNOWN PRESENCE // OBSERVING");
         }
       }
       glitch(){if(this.era<5)return;const w=this.scale.width,h=this.scale.height;for(let i=0;i<3;i++){const y=Phaser.Math.Between(0,h);this.g.fillStyle(this.era>=8?0xff55df:0xb6d98b,Phaser.Math.FloatBetween(.12,.35));this.g.fillRect(0,y,w,Phaser.Math.Between(2,8));}}
