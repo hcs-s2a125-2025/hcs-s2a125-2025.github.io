@@ -107,7 +107,9 @@
       <div class="machine-top"><span>MODEL TVC-88 · CRT DISPLAY</span><span class="rec" id="recording">REC</span></div>
       <div class="tv-shell">
         <div class="screen-frame">
-          <div class="screen" id="screen">
+          <div class="screen" id="screen" data-era="0">
+            <div class="insane-backdrop" id="insaneBackdrop" aria-hidden="true"></div>
+            <div class="media-device"><span class="media-icon" id="mediaIcon">🪵</span><span class="media-title" id="mediaTitle">GROUND MARKS</span></div>
             <span class="screen-corner" id="screenCorner">CH 01 / LIVE</span>
             <div class="screen-counter" aria-live="polite" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">🫪 IN MEMORY</span></div>
             <button id="clicker" aria-label="テレビ画面の🫪をクリック"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="🫪"></button>
@@ -156,17 +158,32 @@
     {id:"reality",name:"現実の改ざん",desc:"すべての獲得量 ×2",base:100000,scale:1.3,mult:2}
   ];
   const levelNames=["正常","少し変","違和感","不穏","混乱","異常","危険","崩壊","理解不能","現実の外","🫪"];
-  const fresh=()=>({points:0,owned:{},mult:1,insanity:0,total:0});
+  const eras=[
+    {at:0,name:"地面の落書き",title:"GROUND MARKS",icon:"🪵",event:"最初の記録が残された。"},
+    {at:100,name:"石板",title:"STONE TABLET",icon:"🪨",event:"情報は石に刻まれ、消えなくなった。"},
+    {at:1000,name:"粘土板と巻物",title:"CLAY & SCROLL",icon:"📜",event:"記録は持ち運ばれ、遠くへ運ばれる。"},
+    {at:10000,name:"書物",title:"MANUSCRIPT",icon:"📖",event:"知識は複製され、蓄積し始めた。"},
+    {at:100000,name:"印刷物",title:"PRINT MEDIA",icon:"📰",event:"同じ情報が、一度に大勢へ届き始めた。"},
+    {at:1000000,name:"ラジオ",title:"RADIO BROADCAST",icon:"📻",event:"声が距離を越え、見えない場所へ届く。"},
+    {at:10000000,name:"テレビ",title:"TELEVISION",icon:"📺",event:"映像が人々の部屋へ入り込んだ。"},
+    {at:100000000,name:"インターネット",title:"GLOBAL NETWORK",icon:"💻",event:"情報は網となり、世界を覆い始めた。"},
+    {at:1000000000,name:"未知の媒体",title:"UNKNOWN MEDIUM",icon:"🌀",event:"もはや媒体が情報を運んでいるのではない。"}
+  ];
+  const fresh=()=>({points:0,owned:{},mult:1,insanity:0,total:0,lifetimeTotal:0,era:0});
   let s=fresh();
-  try{const saved=JSON.parse(localStorage.getItem("insane-clicker-save"));if(saved&&typeof saved.points==="number"&&saved.owned)s={...fresh(),...saved};}catch{}
+  try{const saved=JSON.parse(localStorage.getItem("insane-clicker-save"));if(saved&&typeof saved.points==="number"&&saved.owned){s={...fresh(),...saved};s.lifetimeTotal=Math.max(s.lifetimeTotal||0,s.total||0);}}catch{}
   const count=id=>s.owned[id]||0;
   const clickPower=()=>((1+defs.reduce((v,d)=>v+(d.click||0)*count(d.id),0))*s.mult*defs.reduce((v,d)=>v*(d.mult?Math.pow(d.mult,count(d.id)):1),1));
   const rate=()=>defs.reduce((v,d)=>v+(d.rate||0)*count(d.id),0)*s.mult*defs.reduce((v,d)=>v*(d.mult?Math.pow(d.mult,count(d.id)):1),1);
   const cost=d=>Math.floor(d.base*Math.pow(d.scale,count(d.id)));
   const level=()=>Math.min(10,Math.floor(Math.log10(Math.max(1,s.total+1))*1.7));
   function save(){try{localStorage.setItem("insane-clicker-save",JSON.stringify(s));}catch{}}
+  const currentEra=()=>{let i=0;for(let n=0;n<eras.length;n++)if(s.lifetimeTotal>=eras[n].at)i=n;return i;};
+  function burstWords(amount=12){const layer=$("insaneBackdrop");for(let i=0;i<amount;i++){if(layer.childElementCount>34)layer.firstElementChild.remove();const w=document.createElement("span");w.className="insane-word";w.textContent="INSANE";w.style.left=(8+Math.random()*84)+"%";w.style.top=(25+Math.random()*65)+"%";w.style.setProperty("--dx",((Math.random()-.5)*260)+"px");w.style.setProperty("--dy",(-35-Math.random()*180)+"px");w.style.setProperty("--scale",(.6+Math.random()*2.2));w.style.setProperty("--rot",((Math.random()-.5)*100)+"deg");if(Math.random()>.82)w.style.color="#d76d61";layer.appendChild(w);setTimeout(()=>w.remove(),1900);}}
+  function evolve(){const next=currentEra();if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
   function render(){
-    const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10);
+    const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10),era=eras[currentEra()];
+    $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;
     $("points").textContent=fmt(s.points);
     $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
     $("level").textContent=lv;$("levelName").textContent=levelNames[lv];
@@ -189,7 +206,7 @@
     document.body.classList.toggle("mad",lv>=5);document.body.classList.toggle("broken",lv>=8);
   }
   $("clicker").addEventListener("click",e=>{
-    const gain=clickPower();s.points+=gain;s.total+=gain;
+    const gain=clickPower();s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();
     const f=document.createElement("span");f.className="float";f.textContent="+"+fmt(gain);
     f.style.left=(e.clientX||innerWidth/2)+"px";f.style.top=(e.clientY||innerHeight/2)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),800);
     render();save();
@@ -197,11 +214,12 @@
   $("prestige").addEventListener("click",()=>{
     if(s.points<100000)return;
     const earned=Math.max(1,Math.floor(Math.sqrt(s.points/100000)));
-    const oldMult=s.mult;s=fresh();s.mult=oldMult*(1+earned*.25);s.insanity=earned;s.total=0;
+    const oldMult=s.mult,oldLifetime=s.lifetimeTotal;s=fresh();s.mult=oldMult*(1+earned*.25);s.insanity=earned;s.total=0;s.lifetimeTotal=oldLifetime;s.era=currentEra();
     $("message").textContent="現実を再構築しました。倍率 ×"+s.mult.toFixed(2);
     render();save();
   });
-  setInterval(()=>{const r=rate();if(r>0){const gain=r/10;s.points+=gain;s.total+=gain;render();}},100);
+  setInterval(()=>{const r=rate();if(r>0){const gain=r/10;s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();render();}},100);
+  setInterval(()=>{const e=currentEra();if(e>=5){const density=Math.min(18,2+e*2);burstWords(density);}},Math.max(900,2600-currentEra()*170));
   setInterval(save,5000);window.addEventListener("beforeunload",save);
   render();
 })();
