@@ -106,6 +106,7 @@ function update(dt){
  shots=shots.filter(s=>!s.dead);
  pickups.forEach(p=>{
   const target=players[p.owner-1];
+  p.y+=Math.sign(target.y-p.y)*dt*125;
   if(Math.abs(p.x-target.x)<32&&Math.abs(p.y-target.y)<42){
    target.power++;target.max=Math.min(8,target.max+1);target.energy=target.max;target.speed=Math.min(6.2,target.speed+.25);p.dead=true;updateHud();
   }
