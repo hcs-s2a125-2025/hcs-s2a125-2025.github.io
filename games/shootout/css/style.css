@@ -176,3 +176,136 @@ footer{display:none}
  .selection-panel .button-row{margin-top:6px}
  .selection-panel .button-row button{min-height:36px;padding:8px 12px;font-size:10px}
 }
+
+
+/* Final viewport layout: no document scrolling outside the fixed header. */
+html,body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden}
+body{display:flex;flex-direction:column}
+body>header{flex:0 0 62px;height:62px;min-height:62px}
+main{
+  flex:1 1 0; width:min(calc(100% - 28px),1100px);
+  height:auto; min-height:0; margin:0 auto; padding:10px 0 12px;
+  overflow:hidden; display:flex; flex-direction:column;
+}
+.screen{display:none;width:100%;height:100%;min-height:0;overflow:hidden}
+.screen.active{display:flex;flex-direction:column;justify-content:center}
+footer{display:none}
+
+/* Intro and character selection remain fully visible within the viewport. */
+#startScreen{align-items:center}
+.start-panel{
+  width:min(100%,760px);max-height:100%;margin:0 auto;padding:clamp(18px,4vh,42px);
+  overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+}
+.start-panel .food-line{margin:clamp(10px,2vh,22px) 0;padding:clamp(9px,1.8vh,17px) 0}
+.start-panel .lead{font-size:clamp(11px,1.6vh,14px);line-height:1.65}
+.start-panel .button-row{margin-top:clamp(12px,2.5vh,24px)}
+.selection-wrap{
+  width:100%;max-width:940px;max-height:100%;min-height:0;margin:auto;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.selection-wrap>.section-title{flex:0 0 auto;margin:0 0 8px}
+.selection-panel{min-height:0;overflow:hidden;margin:0;padding:clamp(10px,2vh,20px) clamp(12px,2vw,22px)}
+.selection-panel .p-head{margin-bottom:8px}
+.turn{margin:8px 0}
+.roster{gap:clamp(5px,1vw,10px)}
+.character{min-height:0;padding:clamp(5px,1vh,10px) 5px}
+.character.selected{padding:calc(clamp(5px,1vh,10px) - 1px) 4px}
+.character .emoji{font-size:clamp(25px,4.5vh,42px);line-height:1.15}
+.character b{font-size:clamp(10px,1.5vh,13px);margin-top:3px}
+.character small{font-size:clamp(8px,1.2vh,10px);line-height:1.25;margin-top:3px}
+.selection-summary{min-height:30px;margin-top:7px;padding:6px;font-size:11px}
+.selection-panel .button-row{margin-top:8px}
+
+/* Battle group: square arena centered, player HUD and controls alongside it. */
+#battleScreen>.section-title{flex:0 0 auto;width:100%;max-width:980px;margin:0 auto 8px;align-items:center}
+#battleScreen>.section-title h1{font-size:clamp(20px,3vh,28px)}
+#battleScreen>.section-title p{font-size:clamp(9px,1.35vh,12px);line-height:1.4}
+.battle-layout{
+  flex:1 1 0;min-height:0;width:100%;margin:auto;
+  display:grid;
+  grid-template-columns:minmax(0,min(680px,calc(100dvh - 220px),calc(100vw - 340px))) 245px;
+  gap:clamp(10px,1.5vw,18px);align-items:center;justify-content:center;
+}
+.battle-layout>div:first-child{min-width:0;min-height:0}
+.arena-frame{width:100%;max-width:none;margin:0 auto;padding:7px}
+.arena{display:block;width:100%;height:auto;aspect-ratio:1/1}
+.hud{width:245px;display:grid;grid-template-columns:1fr;gap:8px;align-content:center}
+.hud-card{min-width:0;padding:clamp(8px,1.4vh,13px)}
+.hud-card .p-head{margin-bottom:7px;padding-bottom:6px}
+.hud-card .fighter{gap:8px}
+.hud-card .fighter .emoji{font-size:clamp(24px,4vh,32px)}
+.fighter b{font-size:12px}
+.fighter small{font-size:10px}
+.energy-ui{margin-top:4px}
+.key-list{font-size:clamp(9px,1.35vh,11px);line-height:1.65}
+.battle-actions{margin-top:8px}
+.battle-actions button{min-height:34px;padding:7px 12px;font-size:11px}
+
+/* Compact landscape/tablet layout. */
+@media(max-width:900px){
+  main{width:calc(100% - 18px)}
+  .battle-layout{grid-template-columns:minmax(0,min(58vw,calc(100dvh - 225px))) 220px;gap:10px}
+  .hud{width:220px;gap:6px}
+  .hud-card{padding:8px}
+  .key-list{font-size:9px;line-height:1.55}
+}
+@media(max-height:680px) and (min-width:701px){
+  body>header{flex-basis:50px;height:50px;min-height:50px}
+  main{padding:5px 0}
+  #battleScreen>.section-title{margin-bottom:4px}
+  #battleScreen>.section-title h1{font-size:19px}
+  #battleScreen>.section-title p{font-size:9px}
+  .battle-layout{grid-template-columns:minmax(0,min( calc(100dvh - 175px), calc(100vw - 300px), 560px)) 210px;gap:8px}
+  .hud{width:210px;gap:5px}
+  .hud-card{padding:6px}
+  .key-list{font-size:8px;line-height:1.45}
+  .battle-actions{margin-top:5px}
+  .battle-actions button{min-height:29px;font-size:9px}
+}
+@media(max-width:700px){
+  body>header{flex:0 0 54px;height:54px;min-height:54px;padding:0 12px}
+  main{width:calc(100% - 14px);padding:6px 0}
+  .section-title{gap:5px}
+  .section-title h1{font-size:19px}
+  .section-title p{font-size:9px}
+  #battleScreen>.section-title{align-items:flex-start;margin-bottom:5px;padding:0 3px}
+  .battle-layout{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+    gap:5px;align-items:center;justify-content:stretch;
+  }
+  .battle-layout>div:first-child{display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .arena-frame{width:min(100%,calc(100dvh - 245px));max-height:100%;padding:4px}
+  .hud{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .hud-card{padding:5px}
+  .hud-card .p-head{margin-bottom:4px;padding-bottom:3px}
+  .hud-card .p-head h3{font-size:7px;letter-spacing:.1em}
+  .hud-card .fighter{gap:4px}
+  .hud-card .fighter .emoji{font-size:20px}
+  .fighter b{font-size:9px}
+  .fighter small{font-size:7px}
+  .energy-meta{font-size:7px}
+  .energy-meta b{font-size:7px}
+  .energy-track{height:5px}
+  .key-list{font-size:7px;line-height:1.4;overflow-wrap:anywhere}
+  .key-list kbd{font-size:7px;padding:1px 2px}
+  .battle-actions{margin-top:4px}
+  .battle-actions button{min-height:26px;padding:4px 7px;font-size:8px}
+  .roster{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .character{padding:5px 2px}
+  .character.selected{padding:4px 1px}
+  .character .emoji{font-size:clamp(20px,5vw,30px)}
+  .character b{font-size:9px}
+  .character small{font-size:7px}
+  .selection-panel{padding:7px}
+  .turn{gap:5px;margin:6px 0}
+  .turn span{padding:5px;font-size:9px}
+  .selection-summary{min-height:25px;font-size:9px;padding:4px}
+  .selection-panel .button-row{margin-top:5px}
+  .selection-panel .button-row button{min-height:30px;padding:6px 9px;font-size:9px}
+  .start-panel{padding:14px}
+  .logo{font-size:clamp(40px,12vw,64px)}
+  .food-line{font-size:clamp(22px,7vw,32px)}
+  .start-panel .lead{font-size:10px}
+  .start-panel .primary.btn{min-height:38px;padding:9px 15px;font-size:11px}
+}
