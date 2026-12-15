@@ -75,3 +75,104 @@ footer{color:#718075}
 
 /* Energy HUD: persistent player-side resource display */
 .fighter-info{flex:1;min-width:0}.energy-ui{margin-top:8px}.energy-meta{display:flex;justify-content:space-between;gap:8px;color:#9fb2a3;font-size:9px;font-weight:800;letter-spacing:.12em}.energy-meta b{color:#dce9df;font-size:10px;letter-spacing:0}.energy-meta b.low{color:#ef9292}.energy-track{height:7px;margin-top:5px;overflow:hidden;border:1px solid #435747;border-radius:3px;background:#0b120e}.energy-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#679e72,#b4dfbd);transition:width .08s linear}.energy-track i.low{background:linear-gradient(90deg,#a94f4f,#ef9292)}
+
+
+/* Single-viewport layout: keep the header, fit every screen below it. */
+html,body{height:100%;overflow:hidden}
+body{height:100dvh;min-height:0;display:flex;flex-direction:column}
+body>header{flex:0 0 62px}
+main{width:min(100% - 28px,1000px);height:calc(100dvh - 62px);min-height:0;flex:1;margin:0 auto;padding:12px 0 14px;overflow:hidden;display:flex;flex-direction:column}
+.screen{display:none;min-height:0;width:100%;height:100%;overflow:hidden}
+.screen.active{display:flex;flex-direction:column;justify-content:center}
+footer{display:none}
+
+/* Title and selection screens fit without page scrolling. */
+.start-panel{margin:0 auto;max-height:100%;overflow:auto}
+.selection-wrap{width:100%;max-width:900px;max-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.selection-wrap .section-title{margin-bottom:10px}
+.selection-panel{margin-top:0;padding:18px 22px}
+.selection-panel .p-head{margin-bottom:10px}
+.turn{margin:10px 0}
+.roster{gap:8px}
+.character{min-height:0;padding:9px 7px}
+.character.selected{padding:8px 6px}
+.character .emoji{font-size:clamp(28px,4vh,42px);line-height:1.2}
+.character b{font-size:12px;margin-top:2px}
+.character small{font-size:9px;line-height:1.25;margin-top:2px}
+.selection-summary{margin-top:8px;padding:7px;min-height:34px}
+.selection-panel .button-row{margin-top:10px}
+
+/* Center the square arena and size it from the available viewport height. */
+#battleScreen>.section-title{flex:0 0 auto;margin:0 auto 8px;width:100%;max-width:943px;align-items:center}
+#battleScreen>.section-title p{line-height:1.45}
+.battle-layout{width:100%;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,min( min( calc(100dvh - 230px), calc(100vw - 340px) ), 680px)) 245px;gap:16px;align-items:center;justify-content:center}
+.battle-layout>div:first-child{min-width:0}
+.arena-frame{width:100%;max-width:none;margin:0;padding:7px}
+.arena{width:100%;height:auto;aspect-ratio:1/1}
+.hud{width:245px;gap:9px;align-content:center}
+.hud-card{padding:12px}
+.hud-card .p-head{margin-bottom:8px;padding-bottom:7px}
+.hud-card .fighter .emoji{font-size:30px}
+.fighter+.fighter{margin-top:7px;padding-top:7px}
+.energy-ui{margin-top:5px}
+.key-list{font-size:11px;line-height:1.75}
+.battle-actions{margin-top:8px}
+.battle-actions button{min-height:36px;padding:7px 11px}
+@media(max-height:760px){
+ main{padding-top:7px;padding-bottom:7px}
+ #battleScreen>.section-title{margin-bottom:5px}
+ #battleScreen>.section-title h1{font-size:22px}
+ #battleScreen>.section-title p{font-size:10px}
+ .battle-layout{grid-template-columns:minmax(0,min( min( calc(100dvh - 190px), calc(100vw - 320px) ), 620px)) 225px;gap:12px}
+ .hud{width:225px;gap:7px}
+ .hud-card{padding:9px}
+ .key-list{font-size:10px;line-height:1.6}
+ .battle-actions{margin-top:6px}
+ .selection-panel{padding:12px 16px}
+ .character .emoji{font-size:30px}
+}
+@media(max-width:760px){
+ main{width:calc(100% - 16px);padding:8px 0}
+ #battleScreen>.section-title{padding:0 4px}
+ .battle-layout{grid-template-columns:minmax(0,min( calc(100dvh - 205px), calc(100vw - 245px) )) 205px;gap:8px}
+ .hud{width:205px;gap:6px}
+ .hud-card{padding:8px}
+ .hud-card .fighter .emoji{font-size:26px}
+ .key-list{font-size:9px;line-height:1.55}
+ .battle-actions button{font-size:10px;padding:6px 8px}
+ .section-title h1{font-size:22px}
+ .section-title p{font-size:10px}
+}
+@media(max-width:560px){
+ body>header{flex-basis:54px;height:54px;padding:0 12px}
+ main{height:calc(100dvh - 54px)}
+ #battleScreen>.section-title{align-items:flex-start}
+ .battle-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px;align-items:center}
+ .battle-layout>div:first-child{min-height:0;display:flex;flex-direction:column;justify-content:center}
+ .arena-frame{width:min(100%,calc(100dvh - 260px));margin:auto}
+ .hud{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .hud-card{padding:6px}
+ .hud-card .p-head{margin-bottom:5px;padding-bottom:4px}
+ .hud-card .p-head h3{font-size:8px}
+ .hud-card .fighter{gap:5px}
+ .hud-card .fighter .emoji{font-size:21px}
+ .fighter b{font-size:10px}
+ .fighter small{font-size:8px}
+ .energy-meta{font-size:7px}
+ .energy-meta b{font-size:8px}
+ .key-list{font-size:8px;line-height:1.45}
+ .key-list kbd{font-size:8px;padding:1px 3px}
+ .battle-actions{margin-top:5px}
+ .battle-actions button{font-size:9px;min-height:29px}
+ .roster{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .character{padding:6px 3px}
+ .character.selected{padding:5px 2px}
+ .character .emoji{font-size:clamp(22px,5vw,32px)}
+ .character b{font-size:10px}
+ .character small{font-size:7px}
+ .selection-panel{padding:9px}
+ .turn span{padding:6px;font-size:10px}
+ .selection-summary{font-size:10px;min-height:28px}
+ .selection-panel .button-row{margin-top:6px}
+ .selection-panel .button-row button{min-height:36px;padding:8px 12px;font-size:10px}
+}
