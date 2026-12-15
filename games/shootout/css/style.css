@@ -625,3 +625,63 @@ footer{display:none}
 .pause-dialog .button-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
 .pause-dialog .button-row button{min-height:38px}
 .pause-hint{display:block;margin-top:14px;color:#8e9e92;font-size:10px;letter-spacing:.12em}
+
+
+/* Use a readable widescreen 16:10 arena instead of squeezing a square canvas. */
+.battle-layout{
+  grid-template-columns:minmax(112px,150px) minmax(0,min(960px,calc(100vw - 340px),calc((100dvh - 90px)*1.6))) minmax(112px,150px)!important;
+  gap:clamp(10px,1.5vw,22px);
+}
+.battle-center{
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.battle-center>.arena-frame{
+  width:100%;
+  height:auto;
+  max-width:960px;
+  max-height:none;
+  aspect-ratio:16 / 10;
+  flex:0 1 auto;
+  padding:7px;
+}
+.battle-center>.arena-frame>.arena{
+  display:block;
+  width:100%;
+  height:100%;
+  aspect-ratio:16 / 10;
+  object-fit:fill;
+}
+.player-side{
+  align-self:center;
+  min-height:150px;
+  max-height:300px;
+  width:100%;
+  padding:14px 9px;
+}
+@media(max-width:760px){
+  .battle-layout{
+    grid-template-columns:minmax(76px,100px) minmax(0,1fr) minmax(76px,100px)!important;
+    gap:7px;
+  }
+  .battle-center>.arena-frame{width:100%;height:auto;aspect-ratio:16 / 10;padding:4px}
+  .player-side{min-height:120px;padding:8px 4px;gap:7px}
+}
+@media(max-width:430px){
+  .battle-layout{grid-template-columns:58px minmax(0,1fr) 58px!important;gap:4px}
+  .battle-center>.arena-frame{width:100%;height:auto;aspect-ratio:16 / 10;padding:3px}
+  .player-side{min-height:100px;padding:6px 3px;gap:5px}
+}
+@media(max-height:620px){
+  .battle-layout{
+    grid-template-columns:minmax(85px,120px) minmax(0,min(840px,calc(100vw - 280px),calc((100dvh - 55px)*1.6))) minmax(85px,120px)!important;
+  }
+  .battle-center>.arena-frame{width:100%;height:auto;max-height:calc(100dvh - 90px);aspect-ratio:16 / 10}
+  .player-side{min-height:105px;max-height:60%;padding:7px 5px}
+}
