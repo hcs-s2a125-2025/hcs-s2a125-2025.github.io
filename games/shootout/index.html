@@ -30,14 +30,14 @@
  </div>
 </section>
 <section id="battleScreen" class="screen">
- <div class="section-title"><div><h1>FOOD FIGHT</h1><p>一撃必殺。相手の攻撃を避けて、先に当てろ。<br>攻撃・固有アクションでENを消費。ENは時間経過で回復。</p></div><span class="eyebrow">HIT ONCE TO WIN</span></div>
+ 
  <div class="battle-layout">
-  <div class="battle-arena-column">
-   <div id="fighter2" class="fighter player-edge player-edge-top" aria-label="2P エネルギー"></div>
+  <div id="fighter1" class="fighter player-side player-side-left" aria-label="1P エネルギー"></div>
+  <div class="battle-center">
    <div class="arena-frame"><canvas id="arena" class="arena" width="720" height="720" aria-label="SHOOTOUT対戦フィールド"></canvas></div>
-   <div id="fighter1" class="fighter player-edge player-edge-bottom" aria-label="1P エネルギー"></div>
    <div class="battle-actions"><button class="secondary btn btn-neutral" id="reselect">キャラ選択へ</button><button class="secondary btn btn-neutral" id="restart">再戦</button></div>
   </div>
+  <div id="fighter2" class="fighter player-side player-side-right" aria-label="2P エネルギー"></div>
  </div>
 </section>
 </main>
