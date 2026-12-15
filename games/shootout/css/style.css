@@ -776,3 +776,82 @@ main{
   }
   #battleScreen .player-side{min-height:90px}
 }
+
+
+/* Correct battle viewport: one full-width arena, no empty player-side columns. */
+#battleScreen{
+  position:relative!important;
+  display:flex!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+#battleScreen>.battle-layout{
+  position:absolute!important;
+  inset:0!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  gap:0!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+}
+#battleScreen .player-side{display:none!important}
+#battleScreen .battle-center{
+  grid-column:1;
+  grid-row:1;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+}
+#battleScreen .battle-center>.arena-frame{
+  display:block!important;
+  width:min(100%,calc((100dvh - 100px)*1.6))!important;
+  height:auto!important;
+  max-width:none!important;
+  max-height:none!important;
+  min-width:0!important;
+  min-height:0!important;
+  flex:none!important;
+  aspect-ratio:16 / 10!important;
+  margin:0 auto!important;
+  padding:7px!important;
+  box-sizing:border-box!important;
+}
+#battleScreen .battle-center>.arena-frame>.arena{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  aspect-ratio:16 / 10!important;
+  object-fit:fill!important;
+}
+@media(max-width:760px){
+  #battleScreen .battle-center>.arena-frame{
+    width:min(100%,calc((100dvh - 78px)*1.6))!important;
+    padding:4px!important;
+  }
+}
+@media(max-height:520px){
+  #battleScreen .battle-center>.arena-frame{
+    width:min(100%,calc((100dvh - 76px)*1.6))!important;
+    padding:3px!important;
+  }
+}
