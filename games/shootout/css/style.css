@@ -855,3 +855,54 @@ main{
     padding:3px!important;
   }
 }
+
+
+/* SHOOTOUT food-market palette: cream, tomato, basil, cheese and cocoa. */
+:root{
+  color-scheme:light;
+  --food-cream:#f6eddc;--food-cream-2:#ead9bd;
+  --food-cocoa:#493326;--food-cocoa-2:#654632;
+  --food-tomato:#d9573f;--food-tomato-light:#ef8768;
+  --food-basil:#718d43;--food-basil-light:#a3bd6d;
+  --food-cheese:#e5b64c;--food-wood:#946843;
+}
+body[data-skin="nature"]{
+  --page-bg:#f6eddc;--panel:#fff7e8;--panel-2:#f1e1c6;--panel-3:#ddc49e;
+  --line:#c8a77d;--line-2:#a47b50;--edge:#946843;--edge-dim:#c19a68;
+  --accent:#d9573f;--accent-2:#718d43;--text:#493326;--text-dim:#80664d;
+  --hp:#d9573f;--hp-2:#ef8768;--mp:#6da5ba;--mp-2:#9cc8d5;
+  --en:#718d43;--en-2:#a3bd6d;--xp:#e5b64c;--xp-2:#f1d487;
+  --gold:#e5b64c;--danger:#bf3f2f;--ok:#718d43;
+  --scene:radial-gradient(900px 440px at 50% -18%,rgba(255,255,255,.78),transparent 68%),linear-gradient(180deg,#f8f1e4 0%,#eee0c5 56%,#e3cfad 100%);
+}
+body{background:var(--scene)!important;color:var(--text)!important;font-family:"Fredoka","Noto Sans JP",system-ui,sans-serif!important}
+body>header{background:linear-gradient(180deg,#563b2a,#3d291f)!important;border-bottom:3px solid #b48752!important;color:#fff4df}
+.brand{color:#fff4df}.brand small{color:#e7bd61}.back{color:#f6dfb5!important}
+.panel{border:4px solid var(--food-wood)!important;border-radius:17px!important;background:linear-gradient(180deg,#fff8eb,#f0dfc2)!important;color:var(--food-cocoa)!important;box-shadow:0 7px 0 rgba(73,51,38,.16),0 18px 38px rgba(73,51,38,.16)!important}
+.panel::before,.panel .corner{display:none!important}
+.panel .p-head{width:max-content;max-width:100%;margin:0 auto 16px;padding:8px 22px;border:2px solid #c18c3b;border-radius:10px;background:linear-gradient(180deg,#f5d77f,#e5b64c)!important;color:#563b22!important;box-shadow:0 3px 0 #af7b2d,inset 0 1px rgba(255,255,255,.7)}
+.panel .p-head h3{color:#563b22!important;font-family:"Fredoka","Noto Sans JP",sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em}
+.start-panel{border:5px solid var(--food-wood)!important;background:linear-gradient(160deg,#fff9ed,#f0dfc2)!important}
+.start-panel .eyebrow,.eyebrow{color:var(--food-tomato)!important}
+.logo{color:#563b2a;text-shadow:0 3px 0 rgba(229,182,76,.35)}
+.subtitle{color:#84664a}
+.food-line{border-top:2px dashed #d5b986;border-bottom:2px dashed #d5b986;background:rgba(255,255,255,.3)}
+.lead{color:#634a37}.lead b{color:#b84432}
+.primary.btn,.btn-primary{background:linear-gradient(180deg,#ed8064,#cf4c36)!important;color:#fff8ed!important;border:2px solid #a83c2c!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 #9c3929,0 7px 12px rgba(73,51,38,.18)!important;text-shadow:0 1px rgba(80,30,20,.2)!important}
+.secondary.btn,.btn-neutral{background:linear-gradient(180deg,#91a95e,#687f3d)!important;color:#fff9e9!important;border:2px solid #536a32!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 4px 0 #4c6030!important}
+.primary.btn:hover,.secondary.btn:hover{filter:brightness(1.06)}
+.section-title h1{color:#593d2b}.section-title p{color:#80664d}
+.selection-panel{background:linear-gradient(180deg,#fff8eb,#f0dfc2)!important}
+.turn span{border:1px solid #c7a77d;border-radius:9px;background:#f8efdf;color:#785f47}
+.turn .current{border-color:#d9573f;background:#f7dfd2;color:#9f3d2e;box-shadow:inset 0 -3px #d9573f}
+.character{border:1px solid #ccb18a;border-radius:12px;background:linear-gradient(160deg,#fff9ed,#ecdec5);color:#503929;box-shadow:inset 0 1px rgba(255,255,255,.9),0 3px 0 rgba(92,62,39,.09)}
+.character::before{height:4px;background:var(--food-basil);opacity:.9}
+.character[data-id="watermelon"]::before{background:#d9573f}.character[data-id="coconut"]::before{background:#a77b50}.character[data-id="corn"]::before{background:#e5b64c}.character[data-id="avocado"]::before{background:#718d43}.character[data-id="pizza"]::before{background:#cf543c}.character[data-id="sushi"]::before{background:#d77c78}.character[data-id="taco"]::before{background:#c68b3c}.character[data-id="donut"]::before{background:#d98ca1}.character[data-id="icecream"]::before{background:#8bb9c9}.character[data-id="chocolate"]::before{background:#684331}
+.character:hover{border-color:#b8864e;background:linear-gradient(160deg,#fffdf5,#f3e5cd)}
+.character.selected{border:2px solid #d9573f;padding:15px 9px;background:linear-gradient(160deg,#fff0e7,#f4d8c8);box-shadow:0 0 0 2px rgba(217,87,63,.13),0 5px 0 rgba(125,62,43,.14)}
+.character b{color:#563b2a}.character small{color:#80664d}
+.selection-summary{color:#664b36;border-color:#d7bd94}
+.overlay{background:rgba(48,30,20,.72)!important;backdrop-filter:blur(5px)}
+.dialog{background:linear-gradient(180deg,#fff8eb,#efdec1)!important}
+.dialog h2{color:#b84432}.dialog p{color:#70543d}
+.pause-hint{color:#876b4e}footer{color:#8b7052}
