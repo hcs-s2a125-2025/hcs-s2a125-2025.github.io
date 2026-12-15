@@ -32,14 +32,12 @@
 <section id="battleScreen" class="screen">
  <div class="section-title"><div><h1>FOOD FIGHT</h1><p>一撃必殺。相手の攻撃を避けて、先に当てろ。<br>攻撃・固有アクションでENを消費。ENは時間経過で回復。</p></div><span class="eyebrow">HIT ONCE TO WIN</span></div>
  <div class="battle-layout">
-  <div><div class="arena-frame"><canvas id="arena" class="arena" width="720" height="720" aria-label="SHOOTOUT対戦フィールド"></canvas></div>
+  <div class="battle-arena-column">
+   <div id="fighter2" class="fighter player-edge player-edge-top" aria-label="2P エネルギー"></div>
+   <div class="arena-frame"><canvas id="arena" class="arena" width="720" height="720" aria-label="SHOOTOUT対戦フィールド"></canvas></div>
+   <div id="fighter1" class="fighter player-edge player-edge-bottom" aria-label="1P エネルギー"></div>
    <div class="battle-actions"><button class="secondary btn btn-neutral" id="reselect">キャラ選択へ</button><button class="secondary btn btn-neutral" id="restart">再戦</button></div>
   </div>
-  <aside class="hud">
-   <div class="panel hud-card"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><header class="p-head"><h3>PLAYER STATUS</h3></header><div id="fighter1" class="fighter"></div><div id="fighter2" class="fighter"></div></div>
-   <div class="panel hud-card"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><header class="p-head"><h3>1P CONTROLS</h3></header><div class="key-list"><kbd>A</kbd> <kbd>D</kbd> 移動<br><kbd>S</kbd> 長押し / 離して攻撃（EN消費）<br><kbd>Space</kbd> 特殊アクション（EN消費）</div></div>
-   <div class="panel hud-card"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><header class="p-head"><h3>2P CONTROLS</h3></header><div class="key-list"><kbd>←</kbd> <kbd>→</kbd> 移動<br><kbd>Enter</kbd> 長押し / 離して攻撃（EN消費）<br><kbd>Shift</kbd> 特殊アクション（EN消費）</div></div>
-  </aside>
  </div>
 </section>
 </main>
