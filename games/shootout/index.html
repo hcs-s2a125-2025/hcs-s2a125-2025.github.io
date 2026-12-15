@@ -30,7 +30,11 @@
  </div>
 </section>
 <section id="battleScreen" class="screen">
- 
+ <div class="speed-control" id="speedControl">
+  <label for="movementSpeed">移動速度 <output id="movementSpeedValue">2.6</output></label>
+  <input id="movementSpeed" type="range" min="1.0" max="5.2" step="0.1" value="2.6">
+  <small>移動方向キーで自動移動 / 反対方向で切替</small>
+ </div>
  <div class="battle-layout">
   <div id="fighter1" class="fighter player-side player-side-left" aria-label="1P エネルギー"></div>
   <div class="battle-center">
