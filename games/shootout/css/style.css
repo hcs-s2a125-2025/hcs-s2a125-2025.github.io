@@ -612,3 +612,16 @@ footer{display:none}
   .battle-center>.battle-actions{min-height:26px}
   .battle-center>.battle-actions button{min-height:24px;padding:3px 8px}
 }
+
+
+/* Energy is rendered inside the arena canvas; remove external player cards. */
+#fighter1,#fighter2{display:none!important}
+.battle-center{grid-template-rows:minmax(0,1fr);gap:0}
+.battle-center>.arena-frame{grid-row:1}
+.battle-center>.battle-actions{display:none!important}
+.pause-dialog{width:min(92vw,430px);text-align:center}
+.pause-dialog h2{margin:12px 0;font-size:30px;letter-spacing:.16em}
+.pause-dialog p{color:#aebdb1;font-size:13px}
+.pause-dialog .button-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.pause-dialog .button-row button{min-height:38px}
+.pause-hint{display:block;margin-top:14px;color:#8e9e92;font-size:10px;letter-spacing:.12em}
