@@ -1025,3 +1025,37 @@ body>header{background:linear-gradient(180deg,#563b2a,#3d291f)!important;border-
   #battleScreen>.speed-control small{display:none}
   #battleScreen .battle-center>.arena-frame{width:min(100%,calc((100dvh - 125px)*1.6))!important}
 }
+
+
+/* Keep the tuning slider above the arena and make it reliably clickable. */
+#battleScreen{
+  isolation:isolate!important;
+}
+#battleScreen>.speed-control{
+  position:relative!important;
+  z-index:1000!important;
+  flex:0 0 auto!important;
+  pointer-events:auto!important;
+}
+#battleScreen>.speed-control,
+#battleScreen>.speed-control *{
+  pointer-events:auto!important;
+}
+#battleScreen>.speed-control input[type="range"]{
+  position:relative!important;
+  z-index:1001!important;
+  display:block!important;
+  width:100%!important;
+  min-height:30px!important;
+  height:30px!important;
+  padding:0!important;
+  margin:4px 0!important;
+  cursor:ew-resize!important;
+  pointer-events:auto!important;
+  touch-action:pan-x!important;
+}
+#battleScreen>.battle-layout{
+  position:relative!important;
+  z-index:0!important;
+  pointer-events:none!important;
+}
