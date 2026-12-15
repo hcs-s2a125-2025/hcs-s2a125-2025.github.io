@@ -73,6 +73,7 @@ window.addEventListener("keydown",e=>{
   return;
  }
  if(paused)return;
+ if(e.target instanceof HTMLElement && e.target.closest("#speedControl"))return;
  if(["ArrowLeft","ArrowRight","Space","Enter","ShiftLeft","ShiftRight"].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  keys.add(e.key);
