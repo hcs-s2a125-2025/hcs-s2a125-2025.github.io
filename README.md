@@ -40,7 +40,16 @@ python -m http.server 8000
 
 対戦ルールのテストは `node --test games/shootout/tests/match.test.cjs` で実行できます。
 
-SHOOTOUTの画面装飾には、CDN経由で `game-hud` のCSSを読み込んでいます。
+## 演出を追加・調整するとき
+
+ゲームのルールと、結果を見せる演出は分けています。命中や購入が確定したあとで短い演出を出し、演出を切っても得点・入力・セーブが変わらないようにしてください。点滅や画面全体の揺れよりも、変化した場所の色・形・数字を優先します。
+
+- **SHOOTOUT:** 試合内の弾・着弾はCanvas 2D、タッチボタンの反応はCSS。外枠の装飾には既存の `game-hud` CSSを使用。
+- **絵文字バトルアリーナ:** 既存のCanvas 2DとPixiJSの描画を利用。
+- **INSANE CLICKER:** 強化・数値表示はHTML/CSS、既存の背景演出はPhaser。
+- **ROGUE:** マップと状態表示はHTML/CSS。外部描画エンジンは不要。
+
+動きを減らす端末設定（`prefers-reduced-motion`）でも、何が起きたかは文字や色で分かるようにします。
 
 ## ディレクトリ構成
 

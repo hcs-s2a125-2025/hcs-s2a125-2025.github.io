@@ -25,20 +25,18 @@
     .machine-wrap{min-width:0;background:#0b0d0b;border:1px solid #626957;padding:14px;box-shadow:0 12px 34px #0008,inset 0 0 0 3px #ffffff08;position:relative}
     .machine-top{display:flex;justify-content:space-between;align-items:center;padding:0 3px 10px;color:#8e9782;font:10px var(--mono);letter-spacing:.16em}
     .screen{height:clamp(300px,39vw,460px);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #56634b;border-radius:8px;background:radial-gradient(ellipse at center,#293d24 0%,#152016 52%,#080e09 100%);box-shadow:inset 0 0 40px 12px #000c,inset 0 0 8px 2px #8db66b55;isolation:isolate}
-    #phaser-stage{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+    .media-art,#phaser-stage,.click-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .media-art{z-index:0;object-fit:fill}
+    #phaser-stage{z-index:1;overflow:hidden}
     #phaser-stage canvas{display:block!important;width:100%!important;height:100%!important}
-    .media-device,.insane-backdrop{display:none!important}
-    .screen:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.18) 1px,transparent 3px);opacity:.7}
-    .screen:after{content:"";position:absolute;inset:-30%;z-index:3;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#d8ffc20b 48%,#e5ffcf20 50%,#d8ffc208 53%,transparent 60%);transform:translateX(-35%);animation:scan 8s linear infinite}
-    #phaser-stage{position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
-    #phaser-stage canvas{display:block!important;width:100%!important;height:100%!important}
-    .media-device,.insane-backdrop{display:none!important}
-    .screen:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.18) 1px,transparent 3px);opacity:.7}
+    .click-fx{z-index:4;overflow:hidden}
+    .screen:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.18) 1px,transparent 3px);opacity:.6}
     .screen:after{content:"";position:absolute;inset:-30%;z-index:3;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#d8ffc20b 48%,#e5ffcf20 50%,#d8ffc208 53%,transparent 60%);transform:translateX(-35%);animation:scan 8s linear infinite}
     @keyframes scan{to{transform:translateX(35%)}}
     #clicker{position:absolute;inset:0;z-index:5;width:100%;height:100%;border:0;border-radius:0;background:transparent;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
     #clicker:active{background:#b6d98b0c}
-    #clicker:focus-visible{outline:3px solid var(--green);outline-offset:-5px}
+    #clicker:focus-visible,.upgrade:focus-visible,.prestige:focus-visible,.share-x:focus-visible{outline:2px solid #e1f8bb;outline-offset:2px}
+    #clicker:focus-visible{outline-offset:-5px}
     .face-icon{display:none}.screen-caption{position:absolute;z-index:6;bottom:13px;left:17px;color:#9eb68b;font:10px var(--mono);letter-spacing:.18em;text-shadow:0 0 5px #a7db7c;pointer-events:none}
     .screen-corner{position:absolute;z-index:4;top:13px;right:17px;color:#8da27d;font:10px var(--mono)}
      .screen-counter{position:absolute;z-index:4;top:12px;left:50%;transform:translateX(-50%);width:min(76%,420px);padding:7px 12px 8px;text-align:center;background:linear-gradient(180deg,#071008dd,#0b140bd9);border:1px solid #83a76b88;box-shadow:0 0 14px #8db66b22,inset 0 0 12px #7ca85a18;border-radius:4px;pointer-events:none}
@@ -66,8 +64,34 @@
     .prestige{width:100%;margin-top:9px;border:1px solid #99534a;border-radius:2px;background:linear-gradient(#512c28,#2b1917);color:#e6b0a6;padding:11px;font-weight:800;font-size:12px;cursor:pointer;letter-spacing:.04em;min-height:46px}
     .prestige:hover:not(:disabled){background:#663630}.prestige:disabled{opacity:.35;cursor:not-allowed}
     .footer{text-align:center;margin-top:18px;color:#727a69;font:10px var(--mono)}
-    .float{position:fixed;z-index:10;pointer-events:none;color:#d0f2a4;font:700 17px var(--mono);text-shadow:0 0 8px #9bc978;animation:rise .7s ease-out forwards}
-    @keyframes rise{to{transform:translateY(-65px);opacity:0}}
+    #lastCapture{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+    .hit-ring,.gain-float{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+    .hit-ring{width:44px;height:44px;border:1px solid #d8f6b5;border-radius:50%;box-shadow:0 0 12px #b6d98b88,inset 0 0 9px #b6d98b55;animation:signal-ring .36s ease-out both}
+    .gain-float{padding:2px 6px;border-radius:3px;background:#091109cf;color:#e5ffbc;font:800 15px var(--mono);font-variant-numeric:tabular-nums;animation:signal-gain .51s ease-out both}
+    @keyframes signal-ring{from{opacity:.96;transform:translate(-50%,-50%) scale(.24)}to{opacity:0;transform:translate(-50%,-50%) scale(1.75)}}
+    @keyframes signal-gain{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-37px)}}
+    .upgrade{position:relative;isolation:isolate;overflow:hidden;align-items:center}
+    .upgrade:before{content:"";position:absolute;z-index:-1;left:0;bottom:0;height:2px;width:100%;background:#b6d98b;transform:scaleX(var(--funded,0));transform-origin:left;opacity:.75;pointer-events:none}
+    .upgrade:disabled{opacity:1;color:#b6beaa;border-left-color:#535e4b;background:linear-gradient(90deg,#20271e,#161b14)}
+    .upgrade:disabled .cost{color:#a8af9c}.upgrade:not(:disabled){border-left-color:#b6d98b}
+    .upgrade .desc{color:#b5bda8;line-height:1.45}
+    .upgrade .availability{display:block;margin-top:3px;color:#aab39e;font:10px/1.25 var(--mono)}
+    .upgrade:not(:disabled) .availability{color:#d0eab0}
+    .upgrade[data-installed]{outline:1px solid #c2e49a;outline-offset:-2px}
+    .upgrade.is-installed{animation:installed .44s ease-out both}
+    @keyframes installed{0%{box-shadow:inset 0 0 0 24px #c5f48a28}100%{box-shadow:inset 0 0 0 24px #c5f48a00}}
+    .shop-receipt{margin:8px 1px 0;min-height:1.55em;color:#cbe0a9;font-size:11px}
+    .era-progress{display:flex;align-items:center;gap:10px;padding:0 3px 9px;color:#aebba0;font-size:11px}
+    .era-progress progress{appearance:none;width:90px;flex:none;height:5px;border:0;overflow:hidden;border-radius:5px;background:#242a21;color:var(--green)}
+    .era-progress progress::-webkit-progress-bar{background:#242a21}
+    .era-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#6c8a4c,#c0dc8a)}
+    .era-progress progress::-moz-progress-bar{background:linear-gradient(90deg,#6c8a4c,#c0dc8a)}
+    .media-toast{position:absolute;z-index:6;pointer-events:none;left:12px;right:12px;bottom:34px;max-width:410px;margin-inline:auto;padding:11px 14px 11px 16px;border:1px solid #b3d58f;border-left-width:4px;background:#0c150fed;color:#e5f2d2;box-shadow:0 8px 25px #0009;font-size:11px}
+    .media-toast b{display:block;color:#dbf5b3;font-size:16px;margin:1px 0 2px}
+    .media-toast span{color:#b6d98b;font:700 9px var(--mono);letter-spacing:.14em}
+    .media-toast.is-evolving{animation:media-received .27s ease-out both}
+    @keyframes media-received{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .clear-overlay.visible .clear-card{animation:media-received .26s ease-out both}
     body.mad .screen{animation:screenJitter 2.7s steps(1) infinite}
     body.mad .tv-shell{border-color:#78624c}
     @keyframes screenJitter{0%,94%,100%{transform:translate(0)}95%{transform:translate(2px,-1px)}97%{transform:translate(-2px,1px)}}
@@ -95,7 +119,10 @@
     .clear-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:#050806ed;backdrop-filter:blur(7px)}
     .clear-overlay.visible{display:flex}.clear-card{width:min(560px,100%);padding:clamp(24px,5vw,42px);text-align:center;background:linear-gradient(180deg,#1b2419,#0b100c);border:1px solid #9cbd78;box-shadow:0 0 45px #8db66b33,inset 0 0 0 3px #ffffff08;color:#e4e8d9}
     .clear-kicker{font:700 11px var(--mono);letter-spacing:.3em;color:#b6d98b}.clear-card h2{margin:14px 0 22px;font:900 clamp(25px,6vw,38px)/1.35 var(--mono);color:#d7f3b2;text-shadow:0 0 15px #9bc97888}.clear-card p{font-size:15px;line-height:2;margin:0 0 24px}.clear-card .clear-url{font:10px var(--mono);color:#9ba78d;overflow-wrap:anywhere;margin-top:14px}.share-x{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:#d8f0bd;color:#11180f;border:1px solid #d8f0bd;font-weight:900;text-decoration:none;letter-spacing:.04em}.share-x:hover{background:#fff}.clear-note{font-size:10px!important;color:#929985;margin-top:20px!important}
-    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+    @media(prefers-reduced-motion:reduce){
+      .screen,.screen::after,.hit-ring,.gain-float,.upgrade,.media-toast,.clear-overlay .clear-card{animation:none!important}
+      .click-fx,.screen::after{display:none}.sanity>div,.upgrade{transition:none}
+    }
   </style>
 </head>
 <body>
@@ -112,21 +139,24 @@
   <div class="game-grid">
     <section class="machine-wrap" aria-label="現在の情報媒体">
       <div class="machine-top"><span id="stageLabel">MEDIA FORM · 01</span><span id="stageThreshold">累計 0 INSANE</span></div>
+      <div class="era-progress"><progress id="eraProgress" value="0" max="1" aria-label="次の媒体までの進捗"></progress><span id="nextEra">次の媒体まであと 100</span></div>
       <div class="screen" id="screen" data-era="0">
-        <div class="insane-backdrop" id="insaneBackdrop" aria-hidden="true"></div>
+        <img class="media-art" id="mediaArt" src="../../assets/media/insane-era-0.svg" alt="">
         <div id="phaser-stage" aria-hidden="true"></div>
-        <div class="media-device"><span class="media-icon" id="mediaIcon">🪵</span><span class="media-title" id="mediaTitle">BRANCH</span></div>
+        <div class="click-fx" id="clickFx" aria-hidden="true"></div>
+        <div id="mediaToast" class="media-toast" aria-hidden="true" hidden><span>MEDIA EVOLUTION</span><b id="mediaToastName"></b><div id="mediaToastEvent"></div></div>
         <span class="screen-corner" id="screenCorner">MEDIA 01 / 09</span>
-        <div class="screen-counter" aria-live="polite" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">INSANE</span></div>
+        <div class="screen-counter" aria-label="現在の所持数"><span class="counter-label">STORED SIGNAL</span><span class="counter-value" id="points">0</span><span class="counter-unit">INSANE</span></div>
         <button id="clicker" aria-label="INSANEをクリック"><img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="INSANE"></button>
         <span class="screen-caption" id="screenCaption">TOUCH TO RECEIVE</span>
       </div>
-      <div class="click-status"><span id="clickHint">画面をクリック / タップ</span><strong>TOUCH THE SIGNAL</strong></div>
+      <div class="click-status"><span id="clickHint">画面をクリック / タップ</span><strong id="lastCapture">TOUCH THE SIGNAL</strong></div>
     </section>
     <aside class="side">
       <section class="panel">
         <div class="panel-heading"><h2>UPGRADE SHOP</h2><span>受信機材の改造</span></div>
         <div class="upgrade-list" id="upgrades"></div>
+        <p class="shop-receipt" id="shopReceipt" role="status">所持数が価格に届くと改造できます。</p>
       </section>
       <section class="panel">
         <div class="panel-heading"><h2>MENTAL CONDITION</h2><span>精神状態</span></div>
@@ -151,6 +181,44 @@
   const GAME_URL="https://hcs-s2a125-2025.github.io/games/insane-clicker/";
   let mediaScene=null;
   let gameCleared=false;
+  const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const setText=(element,text)=>{if(element.textContent!==text)element.textContent=text;};
+  const flash=(el,name)=>{
+    el.classList.remove(name);
+    if(motion.matches)return;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add(name)));
+  };
+  const eventsMessage=$("message");
+  let noticeTimer=0;
+  let pendingNotice="";
+  function announce(text){
+    pendingNotice=text;
+    setText(eventsMessage,text);
+    clearTimeout(noticeTimer);
+    noticeTimer=setTimeout(()=>{pendingNotice="";render();},4200);
+  }
+  const clickFx=$("clickFx");
+  let clickFxCount=0;
+  function showClickFeedback(e,gain){
+    const label="+"+fmt(gain);
+    setText($("lastCapture"),label+" INSANE");
+    if(motion.matches||clickFxCount>=8)return;
+    const rect=clickFx.getBoundingClientRect();
+    const x=e.detail?Math.max(35,Math.min(rect.width-35,e.clientX-rect.left)):rect.width/2;
+    const y=e.detail?Math.max(45,Math.min(rect.height-23,e.clientY-rect.top)):rect.height/2;
+    const group=document.createElement("div");
+    group.style.setProperty("--x",x+"px");
+    group.style.setProperty("--y",y+"px");
+    const ring=document.createElement("span");
+    ring.className="hit-ring";
+    const gainText=document.createElement("span");
+    gainText.className="gain-float";
+    gainText.textContent=label;
+    group.append(ring,gainText);
+    clickFx.appendChild(group);
+    clickFxCount++;
+    setTimeout(()=>{group.remove();clickFxCount--;},560);
+  }
   function finishGame(){
     if(gameCleared)return;
     gameCleared=true;
@@ -161,6 +229,9 @@
     const shareText="あなたは　新しい社会の　一員となりました\n\n"+GAME_URL+"\n\n#INSANECLICKER";
     $("shareX").href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText);
     document.title="GAME CLEAR | INSANE CLICKER";
+    document.querySelector("header").inert=true;
+    document.querySelector("main").inert=true;
+    $("shareX").focus({preventScroll:true});
   }
   const face = '<img class="face-icon" src="../../assets/emoji/emoji_u1faea.svg" alt="">';
   const fmt = n => {
@@ -212,24 +283,79 @@
   const currentEra=()=>{let i=0;for(let n=0;n<eras.length;n++)if(s.lifetimeTotal>=eras[n].at)i=n;return i;};
   // Catch up production from real elapsed time, including suspended/background tabs.
   if(!Number.isFinite(Number(s.lastAccrualAt)))lastAccrualAt=Date.now();
-  const offlineGain=accrueElapsed();
-  function burstWords(amount=12){const layer=$("insaneBackdrop");for(let i=0;i<amount;i++){if(layer.childElementCount>34)layer.firstElementChild.remove();const w=document.createElement("span");w.className="insane-word";w.textContent="INSANE";w.style.left=(8+Math.random()*84)+"%";w.style.top=(25+Math.random()*65)+"%";w.style.setProperty("--dx",((Math.random()-.5)*260)+"px");w.style.setProperty("--dy",(-35-Math.random()*180)+"px");w.style.setProperty("--scale",(.6+Math.random()*2.2));w.style.setProperty("--rot",((Math.random()-.5)*100)+"deg");if(Math.random()>.82)w.style.color="#d76d61";layer.appendChild(w);setTimeout(()=>w.remove(),1900);}}
-  function evolve(){const next=currentEra();if(mediaScene)mediaScene.setEra(next);if(next<=s.era)return;s.era=next;const era=eras[next];$("screen").dataset.era=String(next);$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;$("stageLabel").textContent="MEDIA FORM · "+String(next+1).padStart(2,"0");$("stageThreshold").textContent="累計 "+fmt(era.at)+" INSANE";const toast=document.createElement("div");toast.className="media-toast";toast.innerHTML="MEDIA EVOLUTION<br>"+era.name+"<br><span style=\"font-weight:400\">"+era.event+"</span>";$("screen").appendChild(toast);setTimeout(()=>toast.remove(),3100);burstWords(28);}
+  let toastTimer=0;
+  function showEra(next){
+    const screen=$("screen");
+    if(screen.dataset.era!==String(next)){
+      screen.dataset.era=String(next);
+      $("mediaArt").src="../../assets/media/insane-era-"+next+".svg";
+    }
+    const era=eras[next],following=eras[next+1];
+    setText($("stageLabel"),"MEDIA FORM · "+String(next+1).padStart(2,"0"));
+    setText($("stageThreshold"),"累計 "+fmt(era.at)+" INSANE");
+    $("eraProgress").value=following?(s.lifetimeTotal-era.at)/(following.at-era.at):1;
+    setText($("nextEra"),following?"次の媒体まであと "+fmt(Math.ceil(following.at-s.lifetimeTotal)):"最終媒体に到達");
+    if(mediaScene)mediaScene.setEra(next);
+  }
+  function evolve(){
+    const next=currentEra();
+    if(next<=s.era)return;
+    s.era=next;
+    const era=eras[next];
+    showEra(next);
+    const toast=$("mediaToast");
+    setText($("mediaToastName"),era.name);
+    setText($("mediaToastEvent"),era.event);
+    toast.hidden=false;
+    flash(toast,"is-evolving");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{toast.hidden=true;},3100);
+    announce(era.name+"に進化。"+era.event);
+  }
+  // Create shop controls once so income updates do not drop focus or interrupt a tap.
+  const upgradeUi=defs.map(d=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="upgrade";
+    button.innerHTML='<strong>'+d.name+'</strong><span class="cost"></span><span class="desc"></span>';
+    const costLabel=button.querySelector(".cost"),desc=button.querySelector(".desc"),name=button.querySelector("strong").textContent;
+    const description=document.createElement("span");
+    const availability=document.createElement("span");
+    availability.className="availability";
+    desc.append(description,availability);
+    let installedTimer=0;
+    button.addEventListener("click",()=>{
+      const c=cost(d);
+      if(gameCleared||s.points<c)return;
+      s.points-=c;
+      s.owned[d.id]=count(d.id)+1;
+      render();
+      save();
+      setText($("shopReceipt"),name+" を改造。所有 "+count(d.id)+" · 1タップ "+fmt(clickPower())+" / 毎秒 "+fmt(rate()));
+      button.setAttribute("data-installed","");
+      flash(button,"is-installed");
+      clearTimeout(installedTimer);
+      installedTimer=setTimeout(()=>button.removeAttribute("data-installed"),680);
+    });
+    $("upgrades").appendChild(button);
+    return {d,button,costLabel,description,availability};
+  });
   function render(){
-    const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10),era=eras[currentEra()];
+    const cp=clickPower(),r=rate(),lv=level(),sanity=Math.max(0,100-lv*10);
     if(s.lifetimeTotal>=CLEAR_AT&&!gameCleared)finishGame();
-    $("screen").dataset.era=String(currentEra());$("mediaIcon").textContent=era.icon;$("mediaTitle").textContent=era.title;$("stageLabel").textContent="MEDIA FORM · "+String(currentEra()+1).padStart(2,"0");$("stageThreshold").textContent="累計 "+fmt(era.at)+" INSANE";$("screenCorner").textContent="STAGE "+String(currentEra()+1).padStart(2,"0")+" / 09";if(mediaScene)mediaScene.setEra(currentEra());
-    $("points").textContent=fmt(s.points);
-    $("perSecond").textContent=fmt(r);$("perClick").textContent=fmt(cp);
-    $("level").textContent=lv;$("levelName").textContent=levelNames[lv];
-    $("bar").style.width=sanity+"%";$("insanityText").textContent=sanity+"%";
+    showEra(currentEra());
+    setText($("points"),fmt(s.points));
+    setText($("perSecond"),fmt(r));setText($("perClick"),fmt(cp));
+    setText($("level"),String(lv));setText($("levelName"),levelNames[lv]);
+    $("bar").style.width=sanity+"%";setText($("insanityText"),sanity+"%");
     $("prestige").disabled=gameCleared||s.points<100000;
-    $("upgrades").innerHTML="";
-    defs.forEach(d=>{
-      const c=cost(d),b=document.createElement("button");b.className="upgrade";b.disabled=gameCleared||s.points<c;
-      b.innerHTML='<strong>'+d.name+'</strong><span class="cost">'+fmt(c)+' 🫪</span><span class="desc">'+d.desc+' · 所有 '+count(d.id)+'</span>';
-      b.addEventListener("click",()=>{if(s.points<c)return;s.points-=c;s.owned[d.id]=count(d.id)+1;render();save();});
-      $("upgrades").appendChild(b);
+    upgradeUi.forEach(({d,button,costLabel,description,availability})=>{
+      const c=cost(d),missing=Math.max(0,Math.ceil(c-s.points));
+      button.disabled=gameCleared||s.points<c;
+      button.style.setProperty("--funded",String(Math.min(1,Math.max(0,s.points/c))));
+      setText(costLabel,fmt(c)+" 🫪");
+      setText(description,d.desc.replace(face,"🫪")+" · 所有 "+count(d.id));
+      setText(availability,gameCleared?"受信終了":missing?"あと "+fmt(missing):"改造できます");
     });
     $("eyebrow").textContent=lv>=8?"SIGNAL OVERRIDE · UNKNOWN SOURCE":lv>=4?"UNAUTHORIZED SIGNAL DETECTED":"EXPERIMENTAL SIGNAL · NO. 001";
     $("subtitle").textContent=lv>=9?"画面の向こう側から、こちらを見ています。":lv>=6?"電源を切っても、映像が消えません。":lv>=3?"受信状態に異常があります。調査を続行します。":"受信状態は正常です。画面に触れてください。";
@@ -237,15 +363,14 @@
     $("screenCorner").textContent=lv>=7?"CH ?? / UNKNOWN":"CH 01 / LIVE";
     $("screenCaption").textContent=lv>=9?"IT CAN SEE YOU":lv>=7?"DO NOT LOOK AWAY":lv>=4?"SIGNAL DISTORTION":"TOUCH TO RECEIVE";
     $("clickHint").textContent=lv>=8?"画面から目を離さないでください":"画面をクリック / タップ";
-    $("message").textContent=lv>=9?"それはもうポイントではありません。":lv>=6?"電源ランプが消えません。":lv>=3?"ノイズを検出。受信機は正常だと報告しています。":"受信機は正常に動作しています。";
+    if(!pendingNotice)$("message").textContent=lv>=9?"それはもうポイントではありません。":lv>=6?"電源ランプが消えません。":lv>=3?"ノイズを検出。受信機は正常だと報告しています。":"受信機は正常に動作しています。";
     document.body.classList.toggle("mad",lv>=5);document.body.classList.toggle("broken",lv>=8);
   }
   $("clicker").addEventListener("click",e=>{
     if(gameCleared)return;
     const gain=clickPower();s.points+=gain;s.total+=gain;s.lifetimeTotal+=gain;evolve();
     if(s.lifetimeTotal>=CLEAR_AT){finishGame();render();return;}
-    const f=document.createElement("span");f.className="float";f.textContent="+"+fmt(gain);
-    f.style.left=(e.clientX||innerWidth/2)+"px";f.style.top=(e.clientY||innerHeight/2)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),800);
+    showClickFeedback(e,gain);
     render();save();
   });
   $("prestige").addEventListener("click",()=>{
@@ -256,20 +381,23 @@
     s.points=0;s.total=0;s.lifetimeTotal=0;s.era=0;
     lastAccrualAt=Date.now();s.lastAccrualAt=lastAccrualAt;
     if(mediaScene)mediaScene.setEra(0);
-    $("screen").dataset.era="0";
-    $("message").textContent="現実を再構築しました。媒体は最初の時代に戻りました。倍率 ×"+s.mult.toFixed(2);
+    clearTimeout(toastTimer);
+    $("mediaToast").hidden=true;
+    setText($("lastCapture"),"TOUCH THE SIGNAL");
+    setText($("shopReceipt"),"所持数が価格に届くと改造できます。");
+    announce("現実を再構築しました。媒体は最初の時代に戻りました。倍率 ×"+s.mult.toFixed(2));
     render();save();
   });
   setInterval(()=>{const gain=accrueElapsed();if(gain>0){render();save();}},1000);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){accrueElapsed();save();}else{const gain=accrueElapsed();if(gain>0)render();save();}});
   window.addEventListener("pageshow",()=>{const gain=accrueElapsed();if(gain>0)render();save();});
   window.addEventListener("beforeunload",()=>{accrueElapsed();save();});
-  setInterval(()=>{const e=currentEra();if(e>=5){const density=Math.min(18,2+e*2);burstWords(density);}},Math.max(900,2600-currentEra()*170));
   setInterval(save,5000);
+  const offlineGain=accrueElapsed();
   s.era=currentEra();
   render();
-  if(offlineGain>0){$("message").textContent="離席中に "+fmt(offlineGain)+" 🫪 を受信しました。";render();}
-  if(gameCleared)finishGame();
+  if(offlineGain>0&&!gameCleared)announce("離席中に "+fmt(offlineGain)+" 🫪 を受信しました。");
+  if(offlineGain>0)save();
 
   // Phaser 3 scene: all era backdrops are drawn in-engine; game economy remains compatible.
   const phaserTag=document.createElement("script");
@@ -285,7 +413,7 @@
         this.glitchLayer=this.add.graphics();
         this.fitArtwork();
         this.scale.on("resize",()=>this.fitArtwork());
-        this.time.addEvent({delay:1250,loop:true,callback:()=>{if(this.era>=5)this.glitch();}});
+        this.time.addEvent({delay:1250,loop:true,callback:()=>{if(this.era>=5&&!motion.matches)this.glitch();}});
         this.setEra(currentEra());
       }
       fitArtwork(){
@@ -295,8 +423,11 @@
       }
       setEra(n){
         this.era=Math.max(0,Math.min(8,n));
-        if(this.art&&this.textures.exists("era-"+this.era))this.art.setTexture("era-"+this.era);
-        this.fitArtwork();
+        const key="era-"+this.era;
+        if(this.art&&this.art.texture.key!==key&&this.textures.exists(key)){
+          this.art.setTexture(key);
+          this.fitArtwork();
+        }
       }
       glitch(){
         if(!this.glitchLayer||this.era<5)return;
@@ -312,7 +443,6 @@
     const game=new Phaser.Game({type:Phaser.AUTO,parent:"phaser-stage",width:800,height:420,transparent:false,backgroundColor:"#10190f",scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH},render:{antialias:true,roundPixels:true},scene:[MediaEvolutionScene]});
     const waitScene=()=>{const scene=game.scene.getScene("MediaEvolution");if(scene&&scene.sys.isActive()){mediaScene=scene;mediaScene.setEra(currentEra());}else requestAnimationFrame(waitScene);};waitScene();
   };
-  phaserTag.onerror=()=>{$("screenCaption").textContent="PHASER LOAD FAILED · FALLBACK DISPLAY";};
   document.head.appendChild(phaserTag);
 })();
 </script>

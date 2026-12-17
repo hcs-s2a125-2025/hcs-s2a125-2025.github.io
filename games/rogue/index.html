@@ -15,7 +15,7 @@ body {
     margin: 0;
     background: #080b08;
     color: #b8d5ad;
-    font-family: Consolas, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", monospace;
+    font-family: Consolas, "Liberation Mono", "Noto Sans Mono", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", monospace;
     display: flex;
     justify-content: center;
     padding: 16px;
@@ -43,7 +43,7 @@ h1 {
 
 .layout {
     display: grid;
-    grid-template-columns: 1fr 240px;
+    grid-template-columns: minmax(0, 1fr) 240px;
     gap: 12px;
 }
 
@@ -58,7 +58,7 @@ h1 {
 .map-container {
     overflow: auto;
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
     background: #060907;
     border-radius: 4px;
@@ -66,6 +66,8 @@ h1 {
 }
 
 #map {
+    flex: 0 0 auto;
+    margin-inline: auto;
     display: grid;
     grid-template-columns: repeat(56, 16px);
     grid-template-rows: repeat(27, 16px);
@@ -76,6 +78,7 @@ h1 {
 
 /* マップの1マス（タイル） */
 .tile {
+    position: relative;
     width: 16px;
     height: 16px;
     display: flex;
@@ -233,7 +236,7 @@ button:hover {
 
 @media(max-width: 960px) {
     .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .map-container {
@@ -259,13 +262,90 @@ button:hover {
 body { transition: background 0.5s, color 0.5s; }
 .tile-floor:nth-child(7n) { background-color: #18221a; }
 .tile-floor:nth-child(19n) { background-color: #20251b; }
-.tile-player { animation: playerPulse 1.8s ease-in-out infinite; }
-@keyframes playerPulse { 0%,100% { filter: drop-shadow(0 0 2px rgba(184,213,173,.45)); } 50% { filter: drop-shadow(0 0 5px rgba(184,213,173,.9)); } }
 body.deep-dungeon { background: #10090c; color: #d4aaa5; }
 body.deep-dungeon .panel { background: #1a1116; border-color: #54333b; }
 body.deep-dungeon .tile-floor { background-color: #21151b; border-color: #2b1b22; }
 body.deep-dungeon button { background: #3a2028; border-color: #75404b; color: #e0c0c3; }
 body.deep-dungeon button:hover { background: #57303b; }
+/* Encounter feedback: written status remains after the tile effect ends. */
+.map-panel { min-width: 0; align-self: start; }
+.map-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+.map-heading h2 { font-size: 13px; margin: 0; letter-spacing: .13em; color: #e4efda; }
+.map-heading span { font-size: 11px; color: #a2b697; }
+.encounter {
+    --event-color: #acd3a4;
+    display: grid;
+    grid-template-columns: minmax(74px, max-content) 1fr;
+    gap: 8px;
+    align-items: baseline;
+    min-height: 42px;
+    padding: 9px 10px;
+    margin: 0 0 8px;
+    border: 1px solid #405345;
+    border-inline-start: 3px solid var(--event-color);
+    border-radius: 5px;
+    background: #0a100b;
+    color: #e3eadf;
+    font-size: 12px;
+    line-height: 1.45;
+}
+.encounter b { color: var(--event-color); }
+[data-event="loot"] { --event-color: #ffe184; }
+[data-event="heal"] { --event-color: #8beec1; }
+[data-event="hit"] { --event-color: #ffd29a; }
+[data-event="danger"] { --event-color: #ffb0aa; }
+[data-event="level"] { --event-color: #e4c4ff; }
+[data-event="floor"] { --event-color: #b4d9ff; }
+#map .tile-player { background: #35533a; box-shadow: inset 0 0 0 1px #efffbc; }
+#map .tile-stairs { background: #283c52; box-shadow: inset 0 0 0 1px #86b6d8; }
+#map .tile-gold { background: #483819; box-shadow: inset 0 0 0 1px #d7a841; }
+#map .tile-potion { background: #1b433d; box-shadow: inset 0 0 0 1px #64bba5; }
+#map .tile-monster { background: #48292d; box-shadow: inset 0 0 0 1px #a76065; }
+.tile-fx { z-index: 3; }
+.fx-pulse, .fx-number { position: absolute; pointer-events: none; }
+.fx-pulse {
+    inset: -2px;
+    border: 2px solid var(--event-color);
+    border-radius: 3px;
+    box-shadow: 0 0 7px var(--event-color);
+    animation: tileCue 650ms ease-out both;
+}
+.fx-number {
+    left: 50%;
+    bottom: 100%;
+    transform: translateX(-50%);
+    min-width: 18px;
+    padding: 2px 4px;
+    border: 1px solid var(--event-color);
+    border-radius: 4px;
+    background: #0a100b;
+    color: var(--event-color);
+    text-align: center;
+    font: bold 11px/1 Consolas, monospace;
+    white-space: nowrap;
+    animation: numberCue 700ms ease-out both;
+}
+.fx-number[data-event="danger"] { bottom: auto; top: 100%; }
+@keyframes tileCue { to { opacity: 0; transform: scale(1.4); } }
+@keyframes numberCue { 75% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -7px); } }
+.fx-number[data-event="danger"] { animation-name: damageCue; }
+@keyframes damageCue { 75% { opacity: 1; } to { opacity: 0; transform: translate(-50%, 6px); } }
+.stat span { color: #a2b697; }
+.stat b { color: #e4efda; }
+#hp { white-space: nowrap; }
+.stat[data-low="true"] b { color: #ffb0aa; }
+.stat progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: #90d196; }
+.stat[data-low="true"] progress { accent-color: #ff9f96; }
+#xpBar { accent-color: #dcb6f7; }
+.log-heading { color: #a2b697; font-size: 11px; }
+button:focus-visible { outline: 2px solid #f6df91; outline-offset: 2px; }
+@media (max-width: 600px) {
+    .map-container { max-height: clamp(156px, calc(100svh - 310px), 432px); align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body, button { transition: none; }
+    .fx-pulse, .fx-number { animation: none !important; }
+}
 </style>
 </head>
 
@@ -280,8 +360,10 @@ body.deep-dungeon button:hover { background: #57303b; }
 
 <div class="layout">
 
-<section class="panel">
-    <div class="map-container">
+<section class="panel map-panel" aria-labelledby="mapTitle">
+    <div class="map-heading"><h2 id="mapTitle">ダンジョン</h2><span id="mapLevel">第1階層</span></div>
+    <div id="encounter" class="encounter" role="status" aria-atomic="true"><b id="encounterLabel"></b><span id="encounterText"></span></div>
+    <div class="map-container" id="mapViewport">
         <div id="map"></div>
     </div>
     <!-- モバイル・マウス操作用コントロールパッド -->
@@ -311,6 +393,7 @@ body.deep-dungeon button:hover { background: #57303b; }
     <div class="stat">
         <span>HP</span>
         <b id="hp">20 / 20</b>
+        <progress id="hpBar" max="20" value="20" aria-hidden="true"></progress>
     </div>
 
     <div class="stat">
@@ -321,6 +404,7 @@ body.deep-dungeon button:hover { background: #57303b; }
     <div class="stat">
         <span>EXP</span>
         <b id="xp">0</b>
+        <progress id="xpBar" max="10" value="0" aria-hidden="true"></progress>
     </div>
 
     <div class="stat">
@@ -330,7 +414,7 @@ body.deep-dungeon button:hover { background: #57303b; }
 </section>
 
 <section class="panel">
-    <div style="color:#718671;font-size:11px">
+    <div class="log-heading">
         ADVENTURE LOG
     </div>
     <div id="log"></div>
@@ -362,18 +446,18 @@ body.deep-dungeon button:hover { background: #57303b; }
         <div class="legend-item"><span class="legend-icon">🧟</span>ゾンビ</div>
     </div>
 
-    <button onclick="restart()">NEW GAME</button>
+    <button id="newGame" onclick="restart()">NEW GAME</button>
 </section>
 
 </aside>
 </div>
 </main>
 
-<div id="overlay">
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovtitle" aria-describedby="ovtext">
     <div class="modal">
         <h2 id="ovtitle">GAME OVER</h2>
         <p id="ovtext"></p>
-        <button onclick="restart()">PLAY AGAIN</button>
+        <button id="playAgain" onclick="restart()">PLAY AGAIN</button>
     </div>
 </div>
 
@@ -406,6 +490,8 @@ let xp;
 let turns;
 let gameover;
 let seen;
+let visualEvents = [];
+let visualTimer;
 
 const rand = (a, b) =>
     Math.floor(Math.random() * (b - a + 1)) + a;
@@ -417,6 +503,92 @@ function log(text) {
     el("log").innerHTML =
         `<div class="logline">${text}</div>` +
         el("log").innerHTML;
+}
+
+// 表示専用。ターンや乱数には影響を与えない。
+const eventLabels = { loot: "宝物", heal: "回復", hit: "攻撃", danger: "被弾", level: "レベルアップ", floor: "探索" };
+
+function setEncounter(kind, text) {
+    el("encounter").dataset.event = kind;
+    el("encounterLabel").textContent = eventLabels[kind];
+    el("encounterText").textContent = text;
+}
+
+function queueVisual(kind, x, y, text, amount = 0) {
+    visualEvents.push({ kind, x, y, text, amount });
+}
+
+function renderVisuals(mapEl) {
+    const latest = visualEvents;
+    visualEvents = [];
+    if (!latest.length) return;
+
+    // 同じマスで複数の敵から受けたダメージは合計を出す。
+    const hits = latest.filter(event => event.kind === "danger");
+    const events = latest.filter(event => event.kind !== "danger");
+    if (hits.length) {
+        const amount = hits.reduce((sum, event) => sum + event.amount, 0);
+        events.push({ ...hits[0], amount, text: `敵から ${amount} ダメージ` });
+    }
+
+    const priority = ["level", "loot", "heal", "danger", "hit", "floor"];
+    const main = priority.find(kind => events.some(event => event.kind === kind));
+    setEncounter(main, events.map(event => event.text).join(" ／ "));
+
+    const tiles = new Map();
+    for (const event of [...events].sort((a, b) => priority.indexOf(a.kind) - priority.indexOf(b.kind))) {
+        if (event.kind === "floor") continue;
+        const tile = mapEl.children[event.y * W + event.x];
+        if (!tile || !tile.textContent || tile.classList.contains("tile-dim")) continue;
+        if (!tiles.has(tile)) {
+            tiles.set(tile, []);
+            tile.classList.add("tile-fx");
+            const pulse = document.createElement("span");
+            pulse.className = "fx-pulse";
+            pulse.dataset.event = event.kind;
+            pulse.setAttribute("aria-hidden", "true");
+            tile.append(pulse);
+        }
+        // 同じタイルでは上・下それぞれに読みやすい1表示。
+        const slot = event.kind === "danger" ? "below" : "above";
+        if (tiles.get(tile).includes(slot)) continue;
+        tiles.get(tile).push(slot);
+        const badge = document.createElement("span");
+        badge.className = "fx-number";
+        badge.dataset.event = event.kind;
+        badge.setAttribute("aria-hidden", "true");
+        badge.textContent = ({
+            floor: "",
+            loot: `+${event.amount} G`,
+            heal: `+${event.amount} HP`,
+            hit: `−${event.amount}`,
+            danger: `−${event.amount}`,
+            level: "LEVEL UP"
+        })[event.kind];
+        tile.append(badge);
+    }
+    clearTimeout(visualTimer);
+    visualTimer = setTimeout(() => {
+        mapEl.querySelectorAll(".fx-pulse, .fx-number").forEach(node => node.remove());
+        mapEl.querySelectorAll(".tile-fx").forEach(tile => tile.classList.remove("tile-fx"));
+    }, 780);
+}
+
+function keepPlayerInView(mapEl) {
+    const viewport = el("mapViewport");
+    if (viewport.scrollWidth <= viewport.clientWidth && viewport.scrollHeight <= viewport.clientHeight) return;
+    const tile = mapEl.children[player.y * W + player.x];
+    const tileBounds = tile.getBoundingClientRect();
+    const bounds = viewport.getBoundingClientRect();
+    const margin = 32;
+    const left = tileBounds.left - bounds.left;
+    const top = tileBounds.top - bounds.top;
+    if (left < margin || left + tileBounds.width > viewport.clientWidth - margin) {
+        viewport.scrollLeft += left - (viewport.clientWidth - tileBounds.width) / 2;
+    }
+    if (top < margin || top + tileBounds.height > viewport.clientHeight - margin) {
+        viewport.scrollTop += top - (viewport.clientHeight - tileBounds.height) / 2;
+    }
 }
 
 // マップ初期化（preservePlayerStatsがtrueの場合は階層移動としてステータスを引き継ぐ）
@@ -600,13 +772,16 @@ function attack(monster) {
     let damage = rand(1, player.atk);
     monster.hp -= damage;
 
+    queueVisual("hit", monster.x, monster.y, `${monster.name} に ${damage} ダメージ${monster.hp <= 0 ? "、撃破！" : ""}`, damage);
     log(`${EMOJI.player} You hit ${monster.emoji} ${monster.name} for ${damage} damage.`);
 
     if (monster.hp <= 0) {
         log(`${monster.emoji} ${monster.name} defeated!`);
 
         xp += 3;
-        gold += rand(0, 3);
+        const reward = rand(0, 3);
+        gold += reward;
+        if (reward > 0) queueVisual("loot", monster.x, monster.y, `${reward} G 獲得`, reward);
 
         monsters = monsters.filter(m => m !== monster);
 
@@ -617,6 +792,7 @@ function attack(monster) {
             player.maxhp += 3;
             player.hp = Math.min(player.maxhp, player.hp + 3);
 
+            queueVisual("level", player.x, player.y, "攻撃力 +1・最大HP +3");
             log("✨ LEVEL UP! Attack & Max HP increased!");
         }
     }
@@ -652,10 +828,14 @@ function move(dx, dy) {
     if (item) {
         if (item.type === "gold") {
             gold += item.value;
+            queueVisual("loot", nx, ny, `金貨を発見：+${item.value} G`, item.value);
             log(`${EMOJI.gold} You found ${item.value} gold!`);
         } else {
+            const hpBefore = player.hp;
             player.hp = Math.min(player.maxhp, player.hp + 8);
-            log(`${EMOJI.potion} You drink a potion. +8 HP`);
+            const recovered = player.hp - hpBefore;
+            queueVisual("heal", nx, ny, recovered ? `回復薬：HP +${recovered}` : "回復薬：HPは満タン", recovered);
+            log(`${EMOJI.potion} You drink a potion. +${recovered} HP`);
         }
 
         items = items.filter(i => i !== item);
@@ -686,6 +866,7 @@ function takeTurn() {
             else {
                 const damage = rand(1, m.atk);
                 player.hp -= damage;
+                queueVisual("danger", player.x, player.y, "", damage);
                 m.cooldown = m.behavior === "mage" ? 1 : 2;
                 log(`${m.emoji} ${m.name} fires at you for ${damage} damage!`);
                 if (player.hp <= 0) { player.hp = 0; render(); endGame(); return; }
@@ -695,6 +876,7 @@ function takeTurn() {
         if (distance === 1) {
             let damage = rand(1, m.atk);
             player.hp -= damage;
+            queueVisual("danger", player.x, player.y, "", damage);
             log(`${m.emoji} ${m.name} hits you for ${damage}.`);
             if (player.hp <= 0) { player.hp = 0; render(); endGame(); return; }
             if (m.behavior === "quick" && Math.random() < 0.5) {
@@ -730,6 +912,7 @@ function descend() {
     player.hp = Math.min(player.maxhp, player.hp + 5);
 
     createMap(true);
+    queueVisual("floor", player.x, player.y, `第${depth}階層へ到達`);
 
     log(`${EMOJI.stairs} You descend to level ${depth}. The dungeon grows darker...`);
 
@@ -745,6 +928,8 @@ function endGame() {
         `Level ${depth} / Turns ${turns} / Gold ${gold}`;
 
     el("overlay").style.display = "flex";
+    document.querySelector("main").inert = true;
+    el("playAgain").focus({ preventScroll: true });
 }
 
 // 絵文字グリッド描画
@@ -784,7 +969,7 @@ function render() {
             if (base === "#") {
                 content = EMOJI.wall;
             } else if (base === ">") {
-                tile.classList.add("tile-floor");
+                tile.classList.add("tile-floor", "tile-stairs");
                 content = EMOJI.stairs;
             } else {
                 tile.classList.add("tile-floor");
@@ -795,11 +980,14 @@ function render() {
             if (inSight) {
                 let item = itemAt(x, y);
                 if (item) {
+                    tile.classList.add(item.type === "gold" ? "tile-gold" : "tile-potion");
                     content = item.type === "gold" ? EMOJI.gold : EMOJI.potion;
                 }
 
                 let monster = monsterAt(x, y);
                 if (monster) {
+                    tile.classList.remove("tile-gold", "tile-potion");
+                    tile.classList.add("tile-monster");
                     content = monster.emoji;
                 }
             }
@@ -815,41 +1003,54 @@ function render() {
         }
     }
 
-    mapEl.innerHTML = "";
-    mapEl.appendChild(fragment);
+    mapEl.replaceChildren(fragment);
+    renderVisuals(mapEl);
+    keepPlayerInView(mapEl);
 
     document.body.classList.toggle("deep-dungeon", depth >= 5);
     // ステータス更新
     el("depth").textContent = depth;
+    el("mapLevel").textContent = `第${depth}階層`;
     el("gold").textContent = gold;
     el("hp").textContent = `${player.hp} / ${player.maxhp}`;
     el("atk").textContent = player.atk;
     el("xp").textContent = xp;
     el("turns").textContent = turns;
+    el("hpBar").max = player.maxhp;
+    el("hpBar").value = player.hp;
+    el("hpBar").closest(".stat").dataset.low = String(player.hp <= player.maxhp / 4);
+    el("xpBar").value = xp;
 }
 
 // ゲーム再スタート
 function restart() {
+    const wasGameover = gameover;
     depth = 1;
     gold = 0;
     xp = 0;
     turns = 0;
     gameover = false;
+    visualEvents = [];
+    clearTimeout(visualTimer);
+    document.querySelector("main").inert = false;
 
     el("overlay").style.display = "none";
     el("log").innerHTML = "";
 
     createMap(false);
+    setEncounter("floor", "階段を見つけて、さらに奥へ。");
 
     log(`${EMOJI.player} Welcome to the dungeon.`);
     log(`${EMOJI.stairs} Find the stairs and survive.`);
 
     render();
+    if (wasGameover) el("newGame").focus({ preventScroll: true });
 }
 
 // キーボード操作イベント
 document.addEventListener("keydown", function(e) {
     let key = e.key.toLowerCase();
+    if ((key === " " || key === "enter") && e.target instanceof HTMLElement && e.target.closest("button")) return;
 
     const controls = {
         "arrowup": [0, -1],

@@ -1142,3 +1142,13 @@ button:focus-visible{outline:3px solid #493326;outline-offset:2px}
  .touch-buttons button[data-held][data-tier="2"]{background:#ffbc69}
  .touch-topbar button{font-size:12px}
 }
+
+/* A single short nudge at the scoring player's own readout. */
+.touch-readout b[data-point]{color:#fff0b4}
+@media(prefers-reduced-motion:no-preference){
+ .touch-readout b[data-point]{animation:score-nudge .26s ease-out both}
+ @keyframes score-nudge{40%{transform:scale(1.14)}}
+}
+@media(prefers-reduced-motion:reduce){
+ #startScreen .logo,.character,.button-row button{animation:none!important;transition:none!important}
+}

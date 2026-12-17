@@ -19,6 +19,11 @@ const chargeLevel=seconds=>seconds+1e-8<CHARGE_TIER_1?0:seconds+1e-8<CHARGE_TIER
 // Shared match rules. Character attacks and costs are tuned separately.
 const POINTS_TO_WIN=3, MAX_ROUNDS=7, ROUND_TIME=30, PRESSURE_TIME=10;
 const READY_TIME=1.5, POINT_TIME=1.25, TICK=1/60;
+const IMPACT_TIME=.36, SCORE_POP_TIME=.26;
+const SHOT_COLORS=["#d4e89a","#ff9879"];
+let impacts=[];
+const motionPreference=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const reduceMotion=()=>motionPreference?.matches===true;
 const MIN_X=35, MAX_X=W-MIN_X, PRESSURE_INSET=210;
 let movementSpeed=2.6;
 let score=[0,0],round=0,phase="idle",phaseLeft=0,roundLeft=0,point=0,accumulator=0;
@@ -87,7 +92,7 @@ function startRound(){
   color:i===0?"#91ad55":"#e66b50",dir:i===0?-1:1,
   charge:0,energy:ENERGY_MAX,special:0,slow:0,energyWarning:0
  }));
- shots=[];zones=[];cancelCharges();
+ shots=[];zones=[];impacts=[];cancelCharges();
  phase="ready";phaseLeft=READY_TIME;roundLeft=ROUND_TIME;point=0;
 }
 function startBattle(){
@@ -148,7 +153,10 @@ function advanceMatch(dt){
  }
  if(phase!=="play")return;
  roundLeft=Math.max(0,roundLeft-dt);
- const [lo,hi]=lane(),hits=new Set();
+ const [lo,hi]=lane(),hits=new Map();
+ const registerHit=(owner,x,y)=>{
+  if(!hits.has(owner))hits.set(owner,{owner,x,y});
+ };
  players.forEach((p,i)=>{
   const slow=p.slow>0?.48:1;
   p.x=clamp(p.x,lo,hi)+p.moveDir*movementSpeed*dt*60*slow;
@@ -159,8 +167,9 @@ function advanceMatch(dt){
   if(charging[i])p.charge=Math.min(CHARGE_MAX,p.charge+dt);
   else p.energy=Math.min(ENERGY_MAX,p.energy+ENERGY_REGEN*dt);
  });
- shots.forEach(s=>{s.age+=dt;s.x+=Math.sin(s.angle)*s.speed*dt*60;s.y+=s.v*s.speed*Math.cos(s.angle)*dt*60;if(s.kind==="curve")s.x+=Math.sin(s.age*4)*s.curve;if(s.curve&&s.kind!=="boomerang")s.x+=(s.x<s.originX?1:-1)*s.curve*dt*22;if(s.zig)s.x+=Math.sin(s.age*13)*s.zig;if(s.kind==="boomerang"&&s.age>0.55){s.v*=-1;s.kind="returning"}if(s.kind==="delayed"&&s.age>s.delay&&!s.didSplit){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.3,size:5,angle:(n-(s.split-1)/2)*.24,originX:s.x})}if(s.kind==="frost"){players.forEach(p=>{if(p.id!==s.owner&&Math.hypot(p.x-s.x,p.y-s.y)<75)p.slow=.35})}if(s.age>s.life||s.y<0||s.y>H||s.x<0||s.x>W)s.dead=true;const target=players[1-(s.owner-1)];if(!s.dead&&Math.hypot(s.x-target.x,s.y-target.y)<(s.size+21)){hits.add(s.owner);s.dead=true}if(!s.dead&&s.split>0&&s.age>.42&&!s.didSplit&&s.kind!=="delayed"){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.6,size:5,angle:(n-(s.split-1)/2)*.25,originX:s.x})}});shots=shots.filter(s=>!s.dead);zones.forEach(z=>{z.age+=dt;if(z.kind==="slow"){players.forEach(p=>{if(p.id!==z.owner&&Math.hypot(p.x-z.x,p.y-z.y)<z.r)p.slow=.2})}if(z.kind==="orbit"){const target=players[1-(z.owner-1)];if(Math.hypot(target.x-z.x,target.y-z.y)<z.r)hits.add(z.owner)}if(z.kind==="trap"&&z.age>z.life){for(let n=-1;n<=1;n++)shots.push({x:z.x,y:z.y,owner:z.owner,age:0,life:1.3,v:z.owner===1?-1:1,speed:6,size:7,angle:n*.22,originX:z.x});z.dead=true}});zones=zones.filter(z=>!z.dead&&z.age<z.life)
- if(hits.size===1)awardPoint(hits.values().next().value);
+ shots.forEach(s=>{s.age+=dt;s.x+=Math.sin(s.angle)*s.speed*dt*60;s.y+=s.v*s.speed*Math.cos(s.angle)*dt*60;if(s.kind==="curve")s.x+=Math.sin(s.age*4)*s.curve;if(s.curve&&s.kind!=="boomerang")s.x+=(s.x<s.originX?1:-1)*s.curve*dt*22;if(s.zig)s.x+=Math.sin(s.age*13)*s.zig;if(s.kind==="boomerang"&&s.age>0.55){s.v*=-1;s.kind="returning"}if(s.kind==="delayed"&&s.age>s.delay&&!s.didSplit){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.3,size:5,angle:(n-(s.split-1)/2)*.24,originX:s.x})}if(s.kind==="frost"){players.forEach(p=>{if(p.id!==s.owner&&Math.hypot(p.x-s.x,p.y-s.y)<75)p.slow=.35})}if(s.age>s.life||s.y<0||s.y>H||s.x<0||s.x>W)s.dead=true;const target=players[1-(s.owner-1)];if(!s.dead&&Math.hypot(s.x-target.x,s.y-target.y)<(s.size+21)){registerHit(s.owner,s.x,s.y);s.dead=true}if(!s.dead&&s.split>0&&s.age>.42&&!s.didSplit&&s.kind!=="delayed"){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.6,size:5,angle:(n-(s.split-1)/2)*.25,originX:s.x})}});shots=shots.filter(s=>!s.dead);zones.forEach(z=>{z.age+=dt;if(z.kind==="slow"){players.forEach(p=>{if(p.id!==z.owner&&Math.hypot(p.x-z.x,p.y-z.y)<z.r)p.slow=.2})}if(z.kind==="orbit"){const target=players[1-(z.owner-1)];if(Math.hypot(target.x-z.x,target.y-z.y)<z.r)registerHit(z.owner,target.x,target.y)}if(z.kind==="trap"&&z.age>z.life){for(let n=-1;n<=1;n++)shots.push({x:z.x,y:z.y,owner:z.owner,age:0,life:1.3,v:z.owner===1?-1:1,speed:6,size:7,angle:n*.22,originX:z.x});z.dead=true}});zones=zones.filter(z=>!z.dead&&z.age<z.life)
+ if(hits.size)impacts=[...hits.values()];
+ if(hits.size===1)awardPoint(hits.keys().next().value);
  else if(hits.size===2)awardPoint(0,"相打ち");
  else if(roundLeft<=1e-8)awardPoint(0,"時間切れ");
 }
@@ -209,6 +218,60 @@ function drawResourceHud(){
   ctx.restore();
  });
 }
+function drawImpacts(){
+ if(phase!=="point"||reduceMotion())return;
+ const t=(POINT_TIME-phaseLeft)/IMPACT_TIME;
+ if(t>=1)return;
+ const out=1-(1-t)**3, fade=(1-t)**1.6;
+ for(const {x,y,owner} of impacts){
+  const ink=SHOT_COLORS[owner-1];
+  ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.globalAlpha=.9*fade;
+  ctx.beginPath();ctx.arc(0,0,10+out*39,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle="#fff7da";ctx.lineWidth=2;ctx.globalAlpha=fade*.8;
+  ctx.beginPath();ctx.arc(0,0,6+out*22,0,Math.PI*2);ctx.stroke();
+  // Fixed offsets keep presentation independent of gameplay randomness.
+  for(let i=0;i<8;i++){
+   const angle=i*(Math.PI/4)+owner*.24;
+   const distance=12+out*(34+(i%3)*8);
+   const x=Math.cos(angle)*distance,y=Math.sin(angle)*distance;
+   ctx.globalAlpha=fade;ctx.fillStyle=i%3===0?"#fff7da":ink;
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+   const r=(i%2===0?3.4:2.4)*(1-.45*t);
+   ctx.beginPath();ctx.ellipse(0,0,r*1.65,r,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  ctx.restore();
+ }
+}
+function drawShot(s){
+ const ink=SHOT_COLORS[s.owner-1];
+ ctx.save();ctx.translate(s.x,s.y);
+ if(!reduceMotion()){
+  const tail=Math.min(24,4+s.speed*2);
+  ctx.lineWidth=Math.max(2,s.size*.65);ctx.lineCap="round";
+  ctx.globalAlpha=.30;ctx.strokeStyle=ink;ctx.beginPath();ctx.moveTo(0,0);
+  ctx.lineTo(-Math.sin(s.angle)*tail,-s.v*Math.cos(s.angle)*tail);ctx.stroke();
+  ctx.globalAlpha=1;
+ }
+ ctx.beginPath();ctx.arc(0,0,s.size,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill();
+ ctx.strokeStyle="#302219";ctx.lineWidth=1.5;ctx.stroke();
+ ctx.beginPath();ctx.arc(-s.size*.25,-s.size*.28,s.size*.32,0,Math.PI*2);ctx.fillStyle="#fff7db";ctx.fill();
+ ctx.restore();
+}
+function drawScore(){
+ ctx.fillStyle="#2b1d16";ctx.fillRect(W/2-136,7,272,53);
+ ctx.font="bold 16px sans-serif";ctx.fillStyle="#ead5b0";ctx.fillText("1P",W/2-78,24);ctx.fillText("2P",W/2+78,24);
+ ctx.fillText(":",W/2,24);
+ score.forEach((value,i)=>{
+  const scored=phase==="point"&&point===i+1;
+  const t=clamp((POINT_TIME-phaseLeft)/SCORE_POP_TIME,0,1);
+  const pulse=scored&&!reduceMotion()?Math.sin(t*Math.PI):0;
+  const x=W/2+(i===0?-1:1)*34;
+  ctx.save();ctx.translate(x,24);ctx.scale(1+.26*pulse,1+.26*pulse);
+  ctx.font="bold 24px sans-serif";ctx.fillStyle=scored?"#fff5c5":SHOT_COLORS[i];
+  ctx.fillText(String(value),0,0);ctx.restore();
+ });
+}
 function drawMatchHud(){
  if(!round)return;
  const [lo,hi]=lane();
@@ -222,14 +285,14 @@ function drawMatchHud(){
   }
   ctx.setLineDash([]);
  }
- ctx.fillStyle="#2b1d16";ctx.fillRect(W/2-136,7,272,53);
- ctx.font="bold 20px sans-serif";ctx.fillStyle="#fff0d6";
- ctx.fillText("1P  "+score[0]+"  :  "+score[1]+"  2P",W/2,24);
+ drawScore();
  ctx.font="bold 14px sans-serif";ctx.fillStyle=roundLeft<=PRESSURE_TIME?"#ffb583":"#e8cfa9";
  ctx.fillText("ROUND "+round+"/"+MAX_ROUNDS+"   •   "+Math.ceil(roundLeft)+"s",W/2,46);
  if(phase==="ready"||phase==="point"){
   const label=phase==="ready"?(phaseLeft>.75?"READY":"GO"):point?point+"P POINT":pointReason;
-  ctx.fillStyle="#2b1d16ed";ctx.fillRect(W/2-150,H/2-39,300,78);
+  ctx.fillStyle="#2b1d16ed";ctx.fillRect(W/2-150,H/2-36,300,72);
+  const accent=phase==="point"&&point?SHOT_COLORS[point-1]:"#e8cfa9";
+  ctx.fillStyle=accent;ctx.fillRect(W/2-150,H/2-36,5,72);
   ctx.font="bold 34px sans-serif";ctx.fillStyle="#fff0d6";ctx.fillText(label,W/2,H/2);
  }
  ctx.restore();
@@ -237,7 +300,7 @@ function drawMatchHud(){
 function draw(){ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#684a35");g.addColorStop(.5,"#3f2b21");g.addColorStop(1,"#684a35");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.strokeStyle="#795c43";ctx.lineWidth=1;for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=40;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.setLineDash([8,10]);ctx.strokeStyle="#b58b5e";ctx.beginPath();ctx.moveTo(0,300);ctx.lineTo(W,300);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#e4c99b";ctx.font="12px sans-serif";ctx.textAlign="center";if(phase==="play")ctx.fillText("FOOD FIGHT ARENA",480,290);
 zones.forEach(z=>{ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fillStyle=z.kind==="slow"?"#a9d9ed22":"#dca2c533";ctx.fill();ctx.strokeStyle=z.kind==="slow"?"#a9d9ed88":"#dca2c588";ctx.stroke()});
 players.forEach(p=>{ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(p.x,p.y,31,0,Math.PI*2);ctx.fillStyle=p.color+"22";ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;ctx.font="42px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.face.emoji,p.x,p.y);ctx.fillStyle=p.color;ctx.font="bold 13px sans-serif";ctx.fillText((p.moveDir<0?"◀ ":"")+(p.id===1?"1P":"2P")+(p.moveDir>0?" ▶":""),p.x,p.y+(p.id===1?-48:51));if(p.special>0){ctx.strokeStyle=p.color+"99";ctx.beginPath();ctx.arc(p.x,p.y,39,0,Math.PI*2);ctx.stroke()}ctx.restore()});
-shots.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.age*5);ctx.beginPath();ctx.arc(0,0,s.size,0,Math.PI*2);ctx.fillStyle=s.owner===1?"#d4e89a":"#ff9879";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;ctx.fill();ctx.restore()});
+shots.forEach(drawShot);drawImpacts();
 if(!touchMode())drawResourceHud();
 drawMatchHud();updateTouchHud()}
 function loop(now){
@@ -260,7 +323,10 @@ function updateTouchHud(){
   const meter=$("touchEnergy"+p.id),bar=$("touchFire"+p.id);
   const energy=Math.floor(p.energy);
   if(meter.value!==energy)meter.value=energy;
-  changeText($("touchPlayer"+p.id),p.id+"P · "+score[i]+"点");
+  const scoreLabel=$("touchPlayer"+p.id);
+  changeText(scoreLabel,p.id+"P · "+score[i]+"点");
+  const scoring=phase==="point"&&point===p.id;
+  if(scoreLabel.hasAttribute("data-point")!==scoring)scoreLabel.toggleAttribute("data-point",scoring);
   const special=p.special>0?Math.ceil(p.special)+"秒":p.energy<SPECIAL_COSTS[p.face.id]?"エネ不足":"必殺 OK";
   changeText($("touchSpecial"+p.id),special);
   const tier=String(chargeLevel(p.charge));

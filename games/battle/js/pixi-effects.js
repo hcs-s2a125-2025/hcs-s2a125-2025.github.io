@@ -163,7 +163,7 @@
     particle.alpha = Math.max(0, Math.min(1, alpha));
   }
 
-  function renderRings(flashes, fighters, shakeX, shakeY) {
+  function renderRings(flashes, shakeX, shakeY) {
     let cursor = 0;
     for (const flash of flashes) {
       if (cursor + 1 >= ringPool.length) break;
@@ -176,16 +176,6 @@
       setRing(ringPool[cursor++], flash.x, flash.y, radius * 0.76, tint, alpha * 0.28, shakeX, shakeY);
     }
 
-    for (const fighter of fighters) {
-      if (!fighter || fighter.hp <= 0 || cursor + 1 >= ringPool.length) continue;
-      const color = colorNumber(fighter.def.projectileColorOverride || fighter.accentColor);
-      const centerX = fighter.x + fighter.w / 2;
-      const centerY = fighter.y + fighter.h / 2;
-      const pulse = 1 + Math.sin((fighter.animTime || 0) * 2.2) * 0.045;
-      const strength = fighter.isChargingPulse || fighter.specialCooldown <= 0 ? 0.38 : 0.2;
-      setRing(ringPool[cursor++], centerX, centerY, 29 * pulse, color, strength, shakeX, shakeY);
-      setRing(ringPool[cursor++], centerX, centerY, 35 * pulse, color, strength * 0.32, shakeX, shakeY);
-    }
     hidePool(ringPool, cursor);
   }
 
@@ -203,11 +193,12 @@
       resolution: Math.min(1.25, window.devicePixelRatio || 1),
       autoStart: false,
       preference: "webgl",
-      powerPreference: "high-performance"
+      powerPreference: "default"
     });
     app.stop();
 
     app.canvas.className = "pixi-effects-canvas";
+    app.canvas.style.visibility = "hidden";
     app.canvas.setAttribute("aria-hidden", "true");
     app.canvas.style.width = "100%";
     app.canvas.style.height = "100%";
@@ -233,12 +224,17 @@
     get isReady() {
       return ready && !failed;
     },
-    render(flashes, pulses, particles, fighters, shakeX = 0, shakeY = 0) {
+    setVisible(visible) {
+      if (!ready || failed) return;
+      const visibility = visible ? "visible" : "hidden";
+      if (app.canvas.style.visibility !== visibility) app.canvas.style.visibility = visibility;
+    },
+    render(flashes, pulses, particles, shakeX = 0, shakeY = 0) {
       if (!ready || failed || !app) return false;
       try {
         renderTrails(pulses, shakeX, shakeY);
         renderParticles(particles, shakeX, shakeY);
-        renderRings(flashes, fighters, shakeX, shakeY);
+        renderRings(flashes, shakeX, shakeY);
         app.render();
         return true;
       } catch (error) {

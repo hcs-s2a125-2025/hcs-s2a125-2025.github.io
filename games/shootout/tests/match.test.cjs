@@ -4,10 +4,12 @@ const path = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-function startMatch() {
+function startMatch(reducedMotion = false) {
+  let particles=0;
   const noop = () => {};
   const ctx = new Proxy({}, { get: (_, key) =>
-    key === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop
+    key === 'createLinearGradient' ? () => ({ addColorStop: noop }) :
+    key === 'ellipse' ? () => particles++ : noop
   });
   const elements = new Map();
   const element = id => {
@@ -19,7 +21,7 @@ function startMatch() {
     return elements.get(id);
   };
   const document = { getElementById: element, querySelectorAll: () => [] };
-  const window = { addEventListener: noop };
+  const window = { addEventListener: noop, matchMedia: q => ({ matches: q.includes('reduce') && reducedMotion }) };
   const source = fs.readFileSync(path.join(__dirname, '../js/game.js'), 'utf8');
   const hook = 'renderRoster();draw();';
   assert(source.includes(hook));
@@ -28,13 +30,13 @@ function startMatch() {
       start(){chosen=["sushi","sushi"];startBattle()},
       ticks(n){for(let i=0;i<n&&active;i++)advanceMatch(TICK)},
       fire(index){beginCharge(index);releaseCharge(index)},
-      beginCharge,releaseCharge,cancelCharge,
-      state:()=>({players,shots,score,round,phase,phaseLeft,roundLeft,lane:lane(),pointReason})
+      beginCharge,releaseCharge,cancelCharge,drawImpacts,
+      state:()=>({players,shots,score,impacts,round,phase,phaseLeft,roundLeft,lane:lane(),pointReason})
     };
   `), { document, window, performance: { now: () => 0 }, requestAnimationFrame: () => 1 });
   const m = window.match;
   m.start();
-  return { ...m, element };
+  return { ...m, element, particles: () => particles };
 }
 
 test('automatic movement reflects and pressure shrinks both lanes symmetrically', () => {
@@ -116,4 +118,22 @@ test('charge belongs to its initiating input; players can charge independently',
   m.releaseCharge(1, 'pointer:3');
   assert.equal(m.state().shots.length, 1);
   assert.equal(m.state().players[1].energy, 100);
+});
+
+test('a hit presents one local burst without changing scoring, including reduced motion', () => {
+  for (const reduced of [false, true]) {
+    const m = startMatch(reduced);
+    m.ticks(90+34);
+    m.fire(0);
+    for (let n=0;n<60&&m.state().phase==="play";n++) m.ticks(1);
+    assert.deepEqual(Array.from(m.state().score), [1,0]);
+    assert.equal(m.state().impacts.length, 1);
+    assert.equal(m.state().impacts[0].owner, 1);
+    assert(Math.abs(m.state().impacts[0].y-m.state().players[1].y)<30);
+    m.drawImpacts();
+    assert.equal(m.particles(), reduced ? 0 : 8);
+    m.ticks(30);
+    m.drawImpacts();
+    assert.equal(m.particles(), reduced ? 0 : 8); // expired
+  }
 });

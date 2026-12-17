@@ -236,6 +236,7 @@ function getCurrentStage() {
 }
 
 function triggerScreenShake(duration, magnitude) {
+  if (prefersReducedMotion) return;
   screenShakeTimer = Math.max(screenShakeTimer, duration);
   screenShakeMagnitude = Math.max(screenShakeMagnitude, magnitude);
 }
@@ -1040,7 +1041,16 @@ function clearInputs() {
   p2Input.specialPressed = false;
 }
 
-const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+const reducedMotionMedia = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let prefersReducedMotion = reducedMotionMedia?.matches ?? false;
+reducedMotionMedia?.addEventListener?.("change", (event) => {
+  prefersReducedMotion = event.matches;
+  if (prefersReducedMotion) {
+    particles.length = 0;
+    screenShakeTimer = 0;
+    screenShakeMagnitude = 0;
+  }
+});
 
 function animatePanelIn(panel) {
   if (!panel || !window.gsap || prefersReducedMotion) return;
@@ -1288,11 +1298,14 @@ function finishMatch(winner, reason) {
 
   }
   triggerScreenShake(0.38, 12);
-  if (winner) {
-    const wx = winner.x + winner.w / 2;
-    const wy = winner.y + winner.h / 2;
-    spawnImpactFlash(wx, wy, "#ffd166", 112, 0.42);
-    spawnParticles(wx, wy, 34, "#ffd166");
+  // A KO's impact belongs to the fighter who went down, not the winner.
+  const focus = reason === "ko" ? fighters.find((f) => f.hp <= 0) : winner;
+  if (focus) {
+    const x = focus.x + focus.w / 2;
+    const y = focus.y + focus.h / 2;
+    const color = reason === "ko" ? "#ff96ac" : "#ffd166";
+    spawnImpactFlash(x, y, color, 100, 0.45);
+    spawnParticles(x, y, 26, color);
   }
   Sound.sfx("ko");
   updateHud();
@@ -1397,6 +1410,15 @@ function formatSpBadge(f, keyHint) {
   return `<span class="sp-badge cd" style="--p:${pct.toFixed(0)}%">${keyHint} ${f.specialCooldown.toFixed(1)}s</span>`;
 }
 
+// Compare the visible content before changing the DOM: cooldown logic can run
+// every frame, but its displayed value (rounded in formatSpBadge) rarely does.
+const lastHudMarkup = new WeakMap();
+function writeHudMarkup(element, markup) {
+  if (lastHudMarkup.get(element) === markup) return;
+  lastHudMarkup.set(element, markup);
+  element.innerHTML = markup;
+}
+
 function updateHud() {
   const f1 = fighters[0];
   const f2 = fighters[1];
@@ -1422,19 +1444,25 @@ function updateHud() {
     const full = Math.floor(hpUnits / 2);
     const half = hpUnits % 2;
     const empty = Math.floor(Math.max(0, maxUnits - hpUnits) / 2);
-    return `<span class="hp-hearts">${"♥".repeat(full)}${half ? "💔" : ""}${"♡".repeat(empty)}</span>`;
+    return `<span class="hp-hearts" role="img" aria-label="HP ${hpUnits / 2} / ${maxUnits / 2}">${"♥".repeat(full)}${half ? "💔" : ""}${"♡".repeat(empty)}</span>`;
   };
   const wins = (n) => (n > 0 ? `<span class="wins">🏆${n}</span>` : "");
-  p1Hud.innerHTML = `1P ${f1.emoji}${f1.gearEmoji || ""}${statusIcons(f1)} ${hearts(f1)} ${formatSpBadge(f1, "Q")} ${assistBadge("p1")} ${wins(scores.p1)}`;
-  p2Hud.innerHTML = `${wins(scores.p2)} ${assistBadge("p2")} ${f2.label} ${f2.emoji}${f2.gearEmoji || ""}${statusIcons(f2)} ${hearts(f2)} ${formatSpBadge(f2, "左Click")}`;
+  for (const [element, fighter] of [[p1Hud, f1], [p2Hud, f2]]) {
+    element.classList.toggle("is-hit", (fighter.hitCueUntil || 0) > timeElapsed);
+    element.classList.toggle("is-ko", fighter.hp <= 0);
+  }
+  writeHudMarkup(p1Hud, `1P ${f1.emoji}${f1.gearEmoji || ""}${statusIcons(f1)} ${hearts(f1)} ${formatSpBadge(f1, "Q")} ${assistBadge("p1")} ${wins(scores.p1)}`);
+  writeHudMarkup(p2Hud, `${wins(scores.p2)} ${assistBadge("p2")} ${f2.label} ${f2.emoji}${f2.gearEmoji || ""}${statusIcons(f2)} ${hearts(f2)} ${formatSpBadge(f2, "左Click")}`);
   const timeText = suddenDeath ? "💀 SUDDEN DEATH" : `⏱ ${Math.max(0, Math.ceil(matchTimer))}`;
   const currentStage = getCurrentStage();
   const stageLabel = `${currentStage.name}${currentStage.timeLabel ? ` ${currentStage.timeLabel}` : ""}`;
-  stageHud.textContent = `🏟️ ${stageLabel} ｜ ${timeText}`;
+  const stageText = `🏟️ ${stageLabel} ｜ ${timeText}`;
+  if (stageHud.textContent !== stageText) stageHud.textContent = stageText;
   stageHud.classList.toggle("warn", suddenDeath || (screenMode === "battle" && countdownTimer <= 0 && matchTimer <= 10));
 }
 
 function spawnParticles(x, y, count, color) {
+  if (prefersReducedMotion) return;
   const safeCount = Math.max(0, Math.min(28, Math.floor(count), 140 - particles.length));
   for (let i = 0; i < safeCount; i++) {
     const angle = (Math.PI * 2 * i / Math.max(1, safeCount)) + (Math.random() - 0.5) * 0.72;
@@ -1464,6 +1492,7 @@ function spawnImpactFlash(x, y, color = "#ffffff", maxRadius = 48, life = 0.22) 
 }
 
 function spawnPopup(x, y, text, color = "#ffd166") {
+  if (floatingPopups.length >= 32) floatingPopups.shift();
   floatingPopups.push({
     x,
     y,
@@ -1583,6 +1612,11 @@ function triggerPulse(fighter, chargeRatio = 0) {
   fighter.pulseTimer = PULSE_DURATION;
   fighter.pulseCooldown = fighter.def.pulseCooldown * (fighter.gear.pulseCooldownMultiplier || 1);
   Sound.sfx("shoot", chargeRatio);
+  fighter.attackCue = {
+    until: timeElapsed + 0.18,
+    facing: fighter.facing,
+    charged: chargeRatio >= 0.99
+  };
   fighter.squashX = 1.2;
   fighter.squashY = 0.85;
   if (fighter.emoji === "🫪") {
@@ -2719,6 +2753,7 @@ function hitFighter(target, attackerCenterX, baseKnockVx = 340, chillDuration = 
     return;
   }
   target.hp -= damage;
+  target.hitCueUntil = timeElapsed + 0.28;
   if (target.bandageChangeTimer > 0) {
     target.bandageChangeTimer = 0;
     target.pendingSpecialCooldown = 0;
@@ -3891,12 +3926,14 @@ function update(dt) {
           }
         }
       }
-      pl.trail = pl.trail || [];
-      pl.trailClock = (pl.trailClock || 0) + dt;
-      if (pl.trailClock >= 0.065) {
-        pl.trailClock %= 0.065;
-        pl.trail.push({ x: pl.x, y: pl.y });
-        if (pl.trail.length > 5) pl.trail.shift();
+      if (!prefersReducedMotion) {
+        pl.trail = pl.trail || [];
+        pl.trailClock = (pl.trailClock || 0) + dt;
+        if (pl.trailClock >= 0.065) {
+          pl.trailClock %= 0.065;
+          pl.trail.push({ x: pl.x, y: pl.y });
+          if (pl.trail.length > 5) pl.trail.shift();
+        }
       }
 
       if (pl.style === "cool_triple_wave" && Math.random() < 0.75) {
@@ -4509,7 +4546,7 @@ function update(dt) {
         sdt,
         platforms
       );
-      if (f.hp <= 0) f.koAngle += dt * 9;
+      if (!prefersReducedMotion && f.hp <= 0) f.koAngle += dt * 9;
     }
     if (koTimer <= 0) showResultOverlay();
   }
@@ -4517,7 +4554,7 @@ function update(dt) {
   for (let i = floatingPopups.length - 1; i >= 0; i--) {
     const fp = floatingPopups[i];
     fp.age = (fp.age || 0) + dt;
-    fp.y -= 38 * dt;
+    if (!prefersReducedMotion) fp.y -= 38 * dt;
     fp.life -= dt;
     if (fp.life <= 0) floatingPopups.splice(i, 1);
   }
@@ -4538,7 +4575,7 @@ function update(dt) {
     if (pt.life <= 0) particles.splice(i, 1);
   }
 
-  if (screenMode === "battle") {
+  if (screenMode === "battle" || (screenMode === "result" && koTimer > 0)) {
     updateHud();
   }
 }
@@ -4729,8 +4766,8 @@ function drawOverlayBanners() {
   const bannerText = (txt, scale, alpha, color) => {
     ctx.save();
     ctx.translate(VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 30);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    if (!prefersReducedMotion) ctx.scale(scale, scale);
+    ctx.globalAlpha = prefersReducedMotion ? 1 : Math.max(0, Math.min(1, alpha));
     ctx.font = '900 96px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -4750,7 +4787,9 @@ function drawOverlayBanners() {
     const t = 1 - fightBannerTimer / 0.9;
     bannerText("FIGHT!", 1.5 - 0.5 * Math.min(1, t * 5), fightBannerTimer < 0.25 ? fightBannerTimer / 0.25 : 1, "#72efdd");
   } else if (screenMode === "result" && koTimer > 0) {
-    bannerText(resultBannerText, 1.6 - 0.6 * Math.min(1, (1.15 - koTimer) * 6), 1, "#ff5c8a");
+    const timeout = resultInfo?.reason === "time";
+    const duration = timeout ? 0.7 : 1.15;
+    bannerText(resultBannerText, 1.22 - 0.22 * Math.min(1, (duration - koTimer) * 5), 1, timeout ? "#ffd166" : "#ff96ac");
   }
 }
 
@@ -4860,6 +4899,59 @@ function drawPrismaticGuard(targetCtx, x, y, radius, elapsed, alpha = 1, mode = 
   targetCtx.restore();
 }
 
+function drawCombatCues() {
+  for (const f of fighters) {
+    const x = f.x + f.w / 2;
+    const y = f.y + f.h / 2;
+    const hit = (f.hitCueUntil || 0) - timeElapsed;
+    const attack = f.attackCue;
+    const showHit = hit > 0 || (f.hp <= 0 && koTimer > 0);
+    const showAttack = attack && attack.until > timeElapsed && f.hp > 0 && f.stealthTimer <= 0;
+    if (!showHit && !showAttack) continue;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (showHit) {
+      const ko = f.hp <= 0;
+      // Static bracket silhouette remains readable with motion disabled.
+      const r = ko ? 30 : 24;
+      ctx.globalAlpha = prefersReducedMotion || ko ? 0.95 : Math.min(1, hit / 0.1);
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(x + side * (r - 9), y - r);
+        ctx.lineTo(x + side * r, y - r);
+        ctx.lineTo(x + side * r, y - r + 10);
+        ctx.moveTo(x + side * r, y + r - 10);
+        ctx.lineTo(x + side * r, y + r);
+        ctx.lineTo(x + side * (r - 9), y + r);
+      }
+      ctx.strokeStyle = "#17111d";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = ko ? "#ffd8e1" : "#ff96ac";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      const remaining = (attack.until - timeElapsed) / 0.18;
+      const spacing = prefersReducedMotion ? 0 : (1 - remaining) * 14;
+      const tip = x + attack.facing * (52 + spacing);
+      const back = tip - attack.facing * 13;
+      ctx.globalAlpha = prefersReducedMotion ? 0.95 : Math.min(1, remaining * 2.5);
+      ctx.beginPath();
+      ctx.moveTo(back, y - 13);
+      ctx.lineTo(tip, y);
+      ctx.lineTo(back, y + 13);
+      ctx.strokeStyle = "#17111d";
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = attack.charged ? "#ffe09a" : f.accentColor;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function drawFighters() {
   // 急降下の着地点表示に使う現在ステージの足場一覧。
   const platforms = getCurrentStage().platforms;
@@ -4954,7 +5046,7 @@ function drawFighters() {
       ctx.restore();
     }
 
-    if (f.invincibleTimer > 0 && f.starTimer <= 0 && Math.floor(f.invincibleTimer * 18) % 2 === 0) {
+    if (!prefersReducedMotion && f.invincibleTimer > 0 && f.starTimer <= 0 && Math.floor(f.invincibleTimer * 18) % 2 === 0) {
       continue;
     }
     {
@@ -4977,8 +5069,8 @@ function drawFighters() {
     if (f.stealthTimer > 0) {
       ctx.globalAlpha = 0.16;
     }
-    const jitterX = f.mindChargeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
-    const jitterY = f.mindChargeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const jitterX = !prefersReducedMotion && f.mindChargeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const jitterY = !prefersReducedMotion && f.mindChargeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
     ctx.translate(cx + jitterX, cy + bob + jitterY);
     if (f.hp <= 0) {
       ctx.rotate(f.koAngle || 0);
@@ -5658,11 +5750,11 @@ function drawPulsesAndParticles() {
     ctx.restore();
   }
 
-  if (!window.BattleEffects?.isReady) {
+  if (prefersReducedMotion || !window.BattleEffects?.isReady) {
   for (const fx of impactFlashes) {
     const progress = 1 - Math.max(0, fx.life / fx.maxLife);
     const eased = 1 - Math.pow(1 - progress, 3);
-    const radius = 7 + (fx.maxRadius - 7) * eased;
+    const radius = prefersReducedMotion ? Math.min(38, fx.maxRadius) : 7 + (fx.maxRadius - 7) * eased;
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - progress);
     ctx.strokeStyle = fx.color;
@@ -5680,7 +5772,7 @@ function drawPulsesAndParticles() {
   }
 
   for (const pl of pulses) {
-    if (!window.BattleEffects?.isReady && pl.trail && pl.trail.length > 1) {
+    if (!prefersReducedMotion && !window.BattleEffects?.isReady && pl.trail && pl.trail.length > 1) {
       ctx.save();
       if (pl.style === "zigzag_spring") {
         // スプリング弾専用の風切り残像。軌道をなぞる細い二重リボン。
@@ -6485,8 +6577,8 @@ function drawPulsesAndParticles() {
       : 1.14 - Math.min(0.14, ((fp.age || 0) - 0.18) * 0.8);
     ctx.save();
     ctx.globalAlpha = Math.min(1, fp.life / 0.3);
-    ctx.translate(fp.x, fp.y);
-    ctx.scale(popScale, popScale);
+    ctx.translate(Math.max(38, Math.min(VIEW_WIDTH - 38, fp.x)), Math.max(38, fp.y));
+    if (!prefersReducedMotion) ctx.scale(popScale, popScale);
     ctx.font = "900 16px sans-serif";
     ctx.textAlign = "center";
     ctx.strokeStyle = "#0b0918";
@@ -6548,11 +6640,14 @@ function render() {
     drawFieldItems();
     drawFighters();
     drawPulsesAndParticles();
+    drawCombatCues();
     drawOverlayBanners();
   }
   ctx.restore();
-  if (window.BattleEffects?.isReady) {
-    window.BattleEffects.render(impactFlashes, pulses, particles, fighters, shakeX, shakeY);
+  const showGpu = !prefersReducedMotion && (screenMode === "battle" || (screenMode === "result" && koTimer > 0));
+  window.BattleEffects?.setVisible(showGpu);
+  if (showGpu && window.BattleEffects?.isReady && !paused) {
+    window.BattleEffects.render(impactFlashes, pulses, particles, shakeX, shakeY);
   }
 }
 
