@@ -779,7 +779,7 @@ main{
 
 
 /* Correct battle viewport: one full-width arena, no empty player-side columns. */
-#battleScreen{
+#battleScreen.active{
   position:relative!important;
   display:flex!important;
   flex:1 1 0!important;
@@ -967,7 +967,7 @@ body>header{background:linear-gradient(180deg,#563b2a,#3d291f)!important;border-
 
 
 /* Put the live speed control in its own row above the canvas. */
-#battleScreen{
+#battleScreen.active{
   position:relative!important;
   display:flex!important;
   flex-direction:column!important;
@@ -1059,3 +1059,5 @@ body>header{background:linear-gradient(180deg,#563b2a,#3d291f)!important;border-
   z-index:0!important;
   pointer-events:none!important;
 }
+
+button:focus-visible{outline:3px solid #493326;outline-offset:2px}
