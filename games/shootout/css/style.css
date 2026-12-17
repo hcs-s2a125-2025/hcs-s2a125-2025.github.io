@@ -1058,3 +1058,87 @@ body>header{background:linear-gradient(180deg,#563b2a,#3d291f)!important;border-
 }
 
 button:focus-visible{outline:3px solid #493326;outline-offset:2px}
+
+/* Couch VS on a phone: one control pad at each end of the display. */
+.touch-topbar,.touch-pad{display:none}
+@media(any-pointer:coarse){
+ body:has(#battleScreen.active)>header{display:none!important}
+ body:has(#battleScreen.active)>main{
+  padding: max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important;
+  height:100dvh!important;
+ }
+ #battleScreen>.speed-control{
+  display:grid!important;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  width:min(480px,100%)!important;
+  margin:0 auto 2px!important;
+  padding:0 10px!important;
+ }
+ #battleScreen>.speed-control small{display:none}
+ #battleScreen>.speed-control input[type="range"]{margin:0!important}
+ .touch-topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:min(480px,100%);
+  margin:0 auto 3px;
+  color:#ffecce;
+  font-size:13px;
+  font-weight:800;
+ }
+ .touch-topbar button,.touch-buttons button{
+  min-width:44px;min-height:44px;
+  padding:3px 7px;
+  border:1px solid #b58a62;
+  border-radius:9px;
+  background:#fff1d7;
+  color:#4d301e;
+  font:700 14px/1.1 system-ui,sans-serif;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+ }
+ #battleScreen>.battle-layout{
+  grid-template-rows:auto minmax(0,1fr) auto!important;
+  gap:3px!important;
+ }
+ #battleScreen .battle-center{
+  grid-row:2!important;
+  container-type:size;
+ }
+ #battleScreen .battle-center>.arena-frame{
+  width:min(100%,160cqh)!important;
+  padding:3px!important;
+ }
+ .touch-pad{
+  display:grid;
+  gap:3px;
+  width:min(480px,100%);
+  justify-self:center;
+  pointer-events:auto;
+  color:#fff0d6;
+ }
+ .touch-pad-1{grid-row:3}
+ .touch-pad-2{grid-row:1;transform:rotate(180deg)}
+ .touch-readout{
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr) 58px;
+  align-items:center;
+  text-align:center;
+  gap:8px;
+  line-height:16px;
+  font-size:11px;
+ }
+ .touch-readout meter{width:100%;height:10px;accent-color:#b4d378}
+ .touch-buttons{display:grid;grid-template-columns:1fr 1fr 1.7fr 1fr;gap:5px}
+ .touch-buttons button[data-fire]{background:#c9df9c}
+ .touch-pad-2 .touch-buttons button[data-fire]{background:#f2ba9a}
+ .touch-buttons small{display:block;margin-top:2px;font-size:9px}
+ .touch-buttons button:is(:active,[data-held]){box-shadow:inset 0 0 0 2px #785233}
+ .touch-buttons button[data-held][data-tier="1"]{background:#fbdf90}
+ .touch-buttons button[data-held][data-tier="2"]{background:#ffbc69}
+ .touch-topbar button{font-size:12px}
+}

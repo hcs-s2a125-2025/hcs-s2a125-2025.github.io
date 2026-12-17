@@ -28,6 +28,7 @@ function startMatch() {
       start(){chosen=["sushi","sushi"];startBattle()},
       ticks(n){for(let i=0;i<n&&active;i++)advanceMatch(TICK)},
       fire(index){beginCharge(index);releaseCharge(index)},
+      beginCharge,releaseCharge,cancelCharge,
       state:()=>({players,shots,score,round,phase,phaseLeft,roundLeft,lane:lane(),pointReason})
     };
   `), { document, window, performance: { now: () => 0 }, requestAnimationFrame: () => 1 });
@@ -95,4 +96,24 @@ test('the seventh-round limit uses earned points instead of calling every match 
   assert.equal(m.state().round, 7);
   assert.deepEqual(Array.from(m.state().score), [0,1]);
   assert.equal(m.element('resultTitle').textContent, '2P WIN');
+});
+
+test('charge belongs to its initiating input; players can charge independently', () => {
+  const m = startMatch();
+  m.ticks(90);
+  assert.equal(m.beginCharge(0, 'pointer:1'), true);
+  assert.equal(m.beginCharge(0, 'pointer:2'), false);
+  assert.equal(m.beginCharge(1, 'pointer:3'), true);
+  m.ticks(42);
+  m.releaseCharge(0); // keyboard cannot release a touch charge
+  m.releaseCharge(0, 'pointer:2'); // nor can a different thumb
+  assert.equal(m.state().shots.length, 0);
+  m.releaseCharge(0, 'pointer:1');
+  assert.equal(m.state().shots.length, 1);
+  assert.equal(m.state().shots[0].owner, 1);
+  assert.equal(m.state().players[0].energy, 82); // level 1 sushi
+  m.cancelCharge(1);
+  m.releaseCharge(1, 'pointer:3');
+  assert.equal(m.state().shots.length, 1);
+  assert.equal(m.state().players[1].energy, 100);
 });

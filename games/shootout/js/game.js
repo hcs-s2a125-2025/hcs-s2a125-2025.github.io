@@ -29,7 +29,7 @@ const lane=(seconds=roundLeft)=>{
 };
 const CHARGE_COSTS={watermelon:[22,32],coconut:[20,30],corn:[24,36],avocado:[22,32],pizza:[25,38],sushi:[18,28],taco:[22,32],donut:[25,38],icecream:[20,30],chocolate:[24,36]};
 const SPECIAL_COSTS={watermelon:20,coconut:30,corn:25,avocado:30,pizza:35,sushi:20,taco:25,donut:35,icecream:40,chocolate:30};
-let chosen=[null,null],selecting=0,players=[],shots=[],zones=[],active=false,paused=false,last=0,raf=0,charging=[false,false];
+let chosen=[null,null],selecting=0,players=[],shots=[],zones=[],active=false,paused=false,last=0,raf=0,charging=[null,null];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active")}
 function renderRoster(){
@@ -60,8 +60,13 @@ function closeModal(){
  modal=null;
  pageContent.forEach(el=>{el.inert=false});
 }
-function showTitle(){closeModal();active=false;paused=false;show("startScreen");$("goSelect").focus()}
-function cancelCharges(){charging=[false,false];players.forEach(p=>p.charge=0)}
+function showTitle(){closeModal();cancelCharges();active=false;paused=false;show("startScreen");$("goSelect").focus()}
+function cancelCharge(i){
+ charging[i]=null;
+ if(players[i])players[i].charge=0;
+ $("touchFire"+(i+1)).removeAttribute?.("data-held");
+}
+function cancelCharges(){cancelCharge(0);cancelCharge(1)}
 function pauseGame(){
  focusBeforePause=$("battleScreen").contains(document.activeElement)?document.activeElement:canvas;
  paused=true;cancelCharges();openModal("pauseOverlay","resumeGame");
@@ -69,7 +74,7 @@ function pauseGame(){
 function resumeGame(){
  if(!paused)return;
  paused=false;closeModal();
- focusBeforePause?.focus({preventScroll:true});
+ (focusBeforePause===$("touchPause")?canvas:focusBeforePause)?.focus({preventScroll:true});
  focusBeforePause=null;last=performance.now();
 }
 function startRound(){
@@ -90,11 +95,14 @@ function startBattle(){
  closeModal();focusBeforePause=null;show("battleScreen");
  canvas.focus({preventScroll:true});last=performance.now();if(!raf)raf=requestAnimationFrame(loop);
 }
-function beginCharge(i){if(canPlay()&&!charging[i]){charging[i]=true;players[i].charge=0}}
-function releaseCharge(i){
- if(!canPlay()||!charging[i])return;
+function beginCharge(i,source="keyboard"){
+ if(!canPlay()||charging[i]!==null)return false;
+ charging[i]=source;players[i].charge=0;return true;
+}
+function releaseCharge(i,source="keyboard"){
+ if(!canPlay()||charging[i]!==source)return;
  const p=players[i],duration=p.charge;
- charging[i]=false;p.charge=0;shoot(p,duration);
+ cancelCharge(i);shoot(p,duration);
 }
 function shoot(p,charge){const c=p.face,level=chargeLevel(charge),cost=level===0?NORMAL_COST:CHARGE_COSTS[c.id][level-1];if(p.energy<cost){p.energyWarning=.8;return false}p.energy-=cost;const base={x:p.x,y:p.y+p.dir*30,owner:p.id,age:0,life:2.8,v:p.id===1?-1:1};let list=[];
 const add=(angle=0,extra={})=>list.push({...base,angle,speed:extra.speed||6.2,size:extra.size||7,kind:extra.kind||"normal",split:extra.split||0,delay:extra.delay||0,curve:extra.curve||0,zig:extra.zig||0,returning:false,originX:p.x});
@@ -230,7 +238,8 @@ function draw(){ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,0,H)
 zones.forEach(z=>{ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fillStyle=z.kind==="slow"?"#a9d9ed22":"#dca2c533";ctx.fill();ctx.strokeStyle=z.kind==="slow"?"#a9d9ed88":"#dca2c588";ctx.stroke()});
 players.forEach(p=>{ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(p.x,p.y,31,0,Math.PI*2);ctx.fillStyle=p.color+"22";ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;ctx.font="42px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.face.emoji,p.x,p.y);ctx.fillStyle=p.color;ctx.font="bold 13px sans-serif";ctx.fillText((p.moveDir<0?"◀ ":"")+(p.id===1?"1P":"2P")+(p.moveDir>0?" ▶":""),p.x,p.y+(p.id===1?-48:51));if(p.special>0){ctx.strokeStyle=p.color+"99";ctx.beginPath();ctx.arc(p.x,p.y,39,0,Math.PI*2);ctx.stroke()}ctx.restore()});
 shots.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.age*5);ctx.beginPath();ctx.arc(0,0,s.size,0,Math.PI*2);ctx.fillStyle=s.owner===1?"#d4e89a":"#ff9879";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;ctx.fill();ctx.restore()});
-drawResourceHud();drawMatchHud()}
+if(!touchMode())drawResourceHud();
+drawMatchHud();updateTouchHud()}
 function loop(now){
  const dt=clamp((now-last)/1000,0,.1);last=now;
  if(active&&!paused){
@@ -241,6 +250,54 @@ function loop(now){
  }
  draw();raf=active?requestAnimationFrame(loop):0;
 }
+const touchQuery=window.matchMedia?.("(any-pointer: coarse)");
+function touchMode(){return touchQuery?.matches===true}
+function changeText(el,value){if(el.textContent!==value)el.textContent=value}
+function updateTouchHud(){
+ if(!touchMode()||!round)return;
+ changeText($("touchMatchStatus"),"R "+round+" / "+MAX_ROUNDS+"  ·  "+Math.ceil(roundLeft)+"秒");
+ players.forEach((p,i)=>{
+  const meter=$("touchEnergy"+p.id),bar=$("touchFire"+p.id);
+  const energy=Math.floor(p.energy);
+  if(meter.value!==energy)meter.value=energy;
+  changeText($("touchPlayer"+p.id),p.id+"P · "+score[i]+"点");
+  const special=p.special>0?Math.ceil(p.special)+"秒":p.energy<SPECIAL_COSTS[p.face.id]?"エネ不足":"必殺 OK";
+  changeText($("touchSpecial"+p.id),special);
+  const tier=String(chargeLevel(p.charge));
+  if(bar.dataset.tier!==tier)bar.dataset.tier=tier;
+ });
+}
+function setDirection(i,dir){if(canPlay())players[i].moveDir=dir}
+function touchAction(button,source){
+ const i=Number(button.dataset.player)-1;
+ if(!canPlay())return;
+ if(button.hasAttribute("data-move"))setDirection(i,Number(button.dataset.move));
+ else if(button.hasAttribute("data-special"))useSpecial(i);
+ else if(beginCharge(i,source))button.setAttribute("data-held","");
+}
+for(const button of document.querySelectorAll(".touch-buttons button")){
+ const i=Number(button.dataset.player)-1;
+ const source=e=>"pointer:"+e.pointerId;
+ button.addEventListener("pointerdown",e=>{
+  if(e.button!==0||!canPlay())return;
+  e.preventDefault();
+  if(button.hasAttribute("data-fire"))button.setPointerCapture(e.pointerId);
+  touchAction(button,source(e));
+ });
+ button.addEventListener("pointerup",e=>releaseCharge(i,source(e)));
+ const cancel=e=>{if(charging[i]===source(e))cancelCharge(i)};
+ button.addEventListener("pointercancel",cancel);
+ button.addEventListener("lostpointercapture",cancel);
+ // Clicks created by keyboard/assistive tech act as an uncharged tap.
+ button.addEventListener("click",e=>{
+  if(e.detail!==0||!canPlay())return;
+  const source="control";
+  touchAction(button,source);
+  releaseCharge(i,source);
+ });
+ button.addEventListener("contextmenu",e=>e.preventDefault());
+}
+$("touchPause").onclick=()=>{if(active&&!paused)pauseGame()};
 const battleKeys=new Set(["KeyA","KeyD","Fire1","ArrowLeft","ArrowRight","Space","Enter","ShiftLeft","ShiftRight"]);
 window.addEventListener("keydown",e=>{
  if(e.code==="Escape"&&active){
@@ -264,10 +321,10 @@ window.addEventListener("keydown",e=>{
  e.preventDefault();
  if(e.repeat)return;
  switch(action){
-  case "KeyA":players[0].moveDir=-1;break;
-  case "KeyD":players[0].moveDir=1;break;
-  case "ArrowLeft":players[1].moveDir=-1;break;
-  case "ArrowRight":players[1].moveDir=1;break;
+  case "KeyA":setDirection(0,-1);break;
+  case "KeyD":setDirection(0,1);break;
+  case "ArrowLeft":setDirection(1,-1);break;
+  case "ArrowRight":setDirection(1,1);break;
   case "Fire1":beginCharge(0);break;
   case "Enter":beginCharge(1);break;
   case "Space":useSpecial(0);break;

@@ -7,7 +7,7 @@
 <title>SHOOTOUT — FOOD FIGHT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/game-hud@0.1.0/dist/core.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/game-hud@0.1.0/dist/skins/nature.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=touch-1">
 
 </head>
 <body data-skin="nature">
@@ -35,11 +35,37 @@
   <input id="movementSpeed" type="range" min="1.0" max="5.2" step="0.1" value="2.6">
   <small>バランス調整用</small>
  </div>
+ <div class="touch-topbar">
+  <span id="touchMatchStatus"></span>
+  <button type="button" id="touchPause">一時停止</button>
+ </div>
  <div class="battle-layout">
+  <div class="touch-pad touch-pad-2" role="group" aria-label="2P タッチ操作">
+   <div class="touch-readout">
+    <b id="touchPlayer2">2P</b><meter id="touchEnergy2" aria-label="2P エネルギー" min="0" max="100" value="100"></meter><span id="touchSpecial2">必殺 OK</span>
+   </div>
+   <div class="touch-buttons">
+    <button type="button" data-player="2" data-move="1" aria-label="2P 左へ">◀</button>
+    <button type="button" data-player="2" data-move="-1" aria-label="2P 右へ">▶</button>
+    <button type="button" data-player="2" data-fire id="touchFire2" aria-label="2P 攻撃"><span>攻撃</span><small>長押しでチャージ</small></button>
+    <button type="button" data-player="2" data-special aria-label="2P 必殺">必殺</button>
+   </div>
+  </div>
   <div id="fighter1" class="fighter player-side player-side-left" aria-label="1P エネルギー"></div>
   <div class="battle-center">
    <div class="arena-frame"><canvas id="arena" class="arena" tabindex="-1" width="960" height="600" aria-label="SHOOTOUT対戦フィールド"></canvas></div>
-   
+
+  </div>
+  <div class="touch-pad touch-pad-1" role="group" aria-label="1P タッチ操作">
+   <div class="touch-readout">
+    <b id="touchPlayer1">1P</b><meter id="touchEnergy1" aria-label="1P エネルギー" min="0" max="100" value="100"></meter><span id="touchSpecial1">必殺 OK</span>
+   </div>
+   <div class="touch-buttons">
+    <button type="button" data-player="1" data-move="-1" aria-label="1P 左へ">◀</button>
+    <button type="button" data-player="1" data-move="1" aria-label="1P 右へ">▶</button>
+    <button type="button" data-player="1" data-fire id="touchFire1" aria-label="1P 攻撃"><span>攻撃</span><small>長押しでチャージ</small></button>
+    <button type="button" data-player="1" data-special aria-label="1P 必殺">必殺</button>
+   </div>
   </div>
   <div id="fighter2" class="fighter player-side player-side-right" aria-label="2P エネルギー"></div>
  </div>
@@ -48,6 +74,6 @@
 <div id="pauseOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitleLabel"><div class="panel dialog pause-dialog"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><header class="p-head"><h3>PAUSED</h3></header><div class="eyebrow">GAME PAUSED</div><h2 id="pauseTitleLabel">PAUSE</h2><p>ゲームは一時停止中です。</p><div class="button-row"><button class="primary btn btn-primary" id="resumeGame">ゲームに戻る</button><button class="secondary btn btn-neutral" id="pauseRestart">再戦</button><button class="secondary btn btn-neutral" id="pauseReselect">キャラ選択へ</button><button class="secondary btn btn-neutral" id="pauseTitle">タイトルへ</button></div><small class="pause-hint">ESC で再開</small></div></div>
 <div id="resultOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="panel dialog"><div class="p-bg"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><header class="p-head"><h3>MATCH RESULT</h3></header><div class="eyebrow">MATCH RESULT</div><h2 id="resultTitle">1P WIN</h2><p id="resultText">一撃が決まった。</p><div class="button-row"><button class="primary btn btn-primary" id="again">もう一戦</button><button class="secondary btn btn-neutral" id="toTitle">タイトルへ</button></div></div></div>
 <footer>SHOOTOUT / FOOD FIGHT</footer>
-<script src="js/game.js?v=match-rules-1" defer></script>
+<script src="js/game.js?v=touch-1" defer></script>
 </body>
 </html>
