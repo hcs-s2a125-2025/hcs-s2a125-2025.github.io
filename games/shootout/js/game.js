@@ -15,11 +15,21 @@ const roster=[
 ];
 const ENERGY_MAX=100,ENERGY_REGEN=8,NORMAL_COST=10;
 const CHARGE_MAX=2.2,CHARGE_TIER_1=.55,CHARGE_TIER_2=1.25;
-const chargeLevel=seconds=>seconds<CHARGE_TIER_1?0:seconds<CHARGE_TIER_2?1:2;
+const chargeLevel=seconds=>seconds+1e-8<CHARGE_TIER_1?0:seconds+1e-8<CHARGE_TIER_2?1:2;
+// Shared match rules. Character attacks and costs are tuned separately.
+const POINTS_TO_WIN=3, MAX_ROUNDS=7, ROUND_TIME=30, PRESSURE_TIME=10;
+const READY_TIME=1.5, POINT_TIME=1.25, TICK=1/60;
+const MIN_X=35, MAX_X=W-MIN_X, PRESSURE_INSET=210;
 let movementSpeed=2.6;
+let score=[0,0],round=0,phase="idle",phaseLeft=0,roundLeft=0,point=0,accumulator=0;
+const canPlay=()=>active&&!paused&&phase==="play";
+const lane=(seconds=roundLeft)=>{
+ const inset=PRESSURE_INSET*clamp(1-seconds/PRESSURE_TIME,0,1);
+ return [MIN_X+inset,MAX_X-inset];
+};
 const CHARGE_COSTS={watermelon:[22,32],coconut:[20,30],corn:[24,36],avocado:[22,32],pizza:[25,38],sushi:[18,28],taco:[22,32],donut:[25,38],icecream:[20,30],chocolate:[24,36]};
 const SPECIAL_COSTS={watermelon:20,coconut:30,corn:25,avocado:30,pizza:35,sushi:20,taco:25,donut:35,icecream:40,chocolate:30};
-let chosen=[null,null],selecting=0,players=[],shots=[],zones=[],active=false,paused=false,last=0,raf=0,chargeStart=[0,0],charging=[false,false],cooldowns=[0,0],winner=0;
+let chosen=[null,null],selecting=0,players=[],shots=[],zones=[],active=false,paused=false,last=0,raf=0,charging=[false,false];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active")}
 function renderRoster(){
@@ -62,10 +72,30 @@ function resumeGame(){
  focusBeforePause?.focus({preventScroll:true});
  focusBeforePause=null;last=performance.now();
 }
-function initPlayers(){players=[{id:1,x:480,y:510,moveDir:0,face:roster.find(c=>c.id===chosen[0]),color:"#91ad55",dir:-1,charge:0,energy:ENERGY_MAX,special:0,slow:0,energyWarning:0},{id:2,x:480,y:90,moveDir:0,face:roster.find(c=>c.id===chosen[1]),color:"#e66b50",dir:1,charge:0,energy:ENERGY_MAX,special:0,slow:0,energyWarning:0}];shots=[];zones=[];winner=0;paused=false;charging=[false,false];chargeStart=[0,0];cooldowns=[0,0];$("fighter1").innerHTML="";$("fighter2").innerHTML=""}
-function startBattle(){initPlayers();active=true;paused=false;closeModal();focusBeforePause=null;show("battleScreen");canvas.focus({preventScroll:true});last=performance.now();if(!raf)raf=requestAnimationFrame(loop)}
-function beginCharge(i){if(!active||charging[i])return;charging[i]=true;chargeStart[i]=performance.now()}
-function releaseCharge(i){if(!charging[i]||!active)return;const duration=Math.min(CHARGE_MAX,(performance.now()-chargeStart[i])/1000);charging[i]=false;players[i].charge=0;shoot(players[i],duration)}
+function startRound(){
+ round++;
+ // Swap spawn sides each round; both lanes have identical geometry.
+ const side=round%2===1?1:-1;
+ players=chosen.map((id,i)=>({
+  id:i+1,x:W/2+(i===0?-1:1)*side*140,y:i===0?510:90,
+  moveDir:i===0?side:-side,face:roster.find(c=>c.id===id),
+  color:i===0?"#91ad55":"#e66b50",dir:i===0?-1:1,
+  charge:0,energy:ENERGY_MAX,special:0,slow:0,energyWarning:0
+ }));
+ shots=[];zones=[];cancelCharges();
+ phase="ready";phaseLeft=READY_TIME;roundLeft=ROUND_TIME;point=0;
+}
+function startBattle(){
+ score=[0,0];round=0;accumulator=0;startRound();active=true;paused=false;
+ closeModal();focusBeforePause=null;show("battleScreen");
+ canvas.focus({preventScroll:true});last=performance.now();if(!raf)raf=requestAnimationFrame(loop);
+}
+function beginCharge(i){if(canPlay()&&!charging[i]){charging[i]=true;players[i].charge=0}}
+function releaseCharge(i){
+ if(!canPlay()||!charging[i])return;
+ const p=players[i],duration=p.charge;
+ charging[i]=false;p.charge=0;shoot(p,duration);
+}
 function shoot(p,charge){const c=p.face,level=chargeLevel(charge),cost=level===0?NORMAL_COST:CHARGE_COSTS[c.id][level-1];if(p.energy<cost){p.energyWarning=.8;return false}p.energy-=cost;const base={x:p.x,y:p.y+p.dir*30,owner:p.id,age:0,life:2.8,v:p.id===1?-1:1};let list=[];
 const add=(angle=0,extra={})=>list.push({...base,angle,speed:extra.speed||6.2,size:extra.size||7,kind:extra.kind||"normal",split:extra.split||0,delay:extra.delay||0,curve:extra.curve||0,zig:extra.zig||0,returning:false,originX:p.x});
 switch(c.id){
@@ -81,7 +111,7 @@ case"icecream":add(0,{speed:5.3,size:8,kind:"frost"});break;
 case"chocolate":add(0,{speed:5,size:9,kind:"delayed",delay:Math.max(.35,1-level*.25),split:2+level});break;
 }
 shots.push(...list);return true}
-function special(p){if(!active||p.special>0)return;const c=p.face,cost=SPECIAL_COSTS[c.id],dir=p.id===1?-1:1;if(p.energy<cost){p.energyWarning=.8;return}p.energy-=cost;p.special=3.2;
+function special(p){if(!canPlay()||p.special>0)return;const c=p.face,cost=SPECIAL_COSTS[c.id],dir=p.id===1?-1:1;if(p.energy<cost){p.energyWarning=.8;return}p.energy-=cost;p.special=3.2;
 switch(c.id){
 case"watermelon":p.x=clamp(p.x+dir*125,42,918);break;
 case"coconut":p.x=clamp(p.x-dir*70,42,918);shots.push({x:p.x,y:p.y+dir*30,owner:p.id,age:0,life:1.4,v:dir,speed:8,size:14,kind:"heavy",angle:0,originX:p.x});break;
@@ -94,8 +124,52 @@ case"donut":zones.push({x:p.x,y:p.y+dir*65,owner:p.id,age:0,life:1.3,r:55,kind:"
 case"icecream":zones.push({x:players[1-(p.id-1)].x,y:players[1-(p.id-1)].y,owner:p.id,age:0,life:2.2,r:105,kind:"slow"});break;
 case"chocolate":zones.push({x:p.x,y:p.y+dir*95,owner:p.id,age:0,life:1.3,r:34,kind:"trap"});break;
 }}
-function update(dt,now){players.forEach((p,i)=>{const slow=p.slow>0?0.48:1;p.x=clamp(p.x+p.moveDir*movementSpeed*dt*60*slow,35,925);p.special=Math.max(0,p.special-dt);p.slow=Math.max(0,p.slow-dt);p.energyWarning=Math.max(0,p.energyWarning-dt);if(charging[i]){p.charge=Math.min(CHARGE_MAX,(now-chargeStart[i])/1000)}else{p.energy=Math.min(ENERGY_MAX,p.energy+ENERGY_REGEN*dt)}});shots.forEach(s=>{s.age+=dt;s.x+=Math.sin(s.angle)*s.speed*dt*60;s.y+=s.v*s.speed*Math.cos(s.angle)*dt*60;if(s.kind==="curve")s.x+=Math.sin(s.age*4)*s.curve;if(s.curve&&s.kind!=="boomerang")s.x+=(s.x<s.originX?1:-1)*s.curve*dt*22;if(s.zig)s.x+=Math.sin(s.age*13)*s.zig;if(s.kind==="boomerang"&&s.age>0.55){s.v*=-1;s.kind="returning"}if(s.kind==="delayed"&&s.age>s.delay&&!s.didSplit){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.3,size:5,angle:(n-(s.split-1)/2)*.24,originX:s.x})}if(s.kind==="frost"){players.forEach(p=>{if(p.id!==s.owner&&Math.hypot(p.x-s.x,p.y-s.y)<75)p.slow=.35})}if(s.age>s.life||s.y<0||s.y>H||s.x<0||s.x>W)s.dead=true;const target=players[1-(s.owner-1)];if(!s.dead&&Math.hypot(s.x-target.x,s.y-target.y)<(s.size+21)){finish(s.owner);s.dead=true}if(!s.dead&&s.split>0&&s.age>.42&&!s.didSplit&&s.kind!=="delayed"){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.6,size:5,angle:(n-(s.split-1)/2)*.25,originX:s.x})}});shots=shots.filter(s=>!s.dead);zones.forEach(z=>{z.age+=dt;if(z.kind==="slow"){players.forEach(p=>{if(p.id!==z.owner&&Math.hypot(p.x-z.x,p.y-z.y)<z.r)p.slow=.2})}if(z.kind==="orbit"){const target=players[1-(z.owner-1)];if(Math.hypot(target.x-z.x,target.y-z.y)<z.r)finish(z.owner)}if(z.kind==="trap"&&z.age>z.life){for(let n=-1;n<=1;n++)shots.push({x:z.x,y:z.y,owner:z.owner,age:0,life:1.3,v:z.owner===1?-1:1,speed:6,size:7,angle:n*.22,originX:z.x});z.dead=true}});zones=zones.filter(z=>!z.dead&&z.age<z.life)}
-function finish(id){if(!active)return;active=false;paused=false;cancelCharges();winner=id;$("resultTitle").textContent=id===1?"1P WIN":"2P WIN";$("resultText").textContent=players[id-1].face.emoji+" "+players[id-1].face.name+" の一撃が命中。"+players[2-id].face.emoji+" "+players[2-id].face.name+" は敗北。";openModal("resultOverlay","again")}
+function useSpecial(i){
+ const p=players[i],[lo,hi]=lane();
+ special(p);
+ p.x=clamp(p.x,lo,hi);
+}
+function advanceMatch(dt){
+ if(phase==="ready"||phase==="point"){
+  phaseLeft=Math.max(0,phaseLeft-dt);
+  if(phaseLeft>1e-8)return;
+  if(phase==="ready")phase="play";
+  else if(score.includes(POINTS_TO_WIN)||round>=MAX_ROUNDS)finishMatch();
+  else startRound();
+  return;
+ }
+ if(phase!=="play")return;
+ roundLeft=Math.max(0,roundLeft-dt);
+ const [lo,hi]=lane(),hits=new Set();
+ players.forEach((p,i)=>{
+  const slow=p.slow>0?.48:1;
+  p.x=clamp(p.x,lo,hi)+p.moveDir*movementSpeed*dt*60*slow;
+  if(p.x<lo){p.x=lo+(lo-p.x);p.moveDir=1}
+  else if(p.x>hi){p.x=hi-(p.x-hi);p.moveDir=-1}
+  p.special=Math.max(0,p.special-dt);p.slow=Math.max(0,p.slow-dt);
+  p.energyWarning=Math.max(0,p.energyWarning-dt);
+  if(charging[i])p.charge=Math.min(CHARGE_MAX,p.charge+dt);
+  else p.energy=Math.min(ENERGY_MAX,p.energy+ENERGY_REGEN*dt);
+ });
+ shots.forEach(s=>{s.age+=dt;s.x+=Math.sin(s.angle)*s.speed*dt*60;s.y+=s.v*s.speed*Math.cos(s.angle)*dt*60;if(s.kind==="curve")s.x+=Math.sin(s.age*4)*s.curve;if(s.curve&&s.kind!=="boomerang")s.x+=(s.x<s.originX?1:-1)*s.curve*dt*22;if(s.zig)s.x+=Math.sin(s.age*13)*s.zig;if(s.kind==="boomerang"&&s.age>0.55){s.v*=-1;s.kind="returning"}if(s.kind==="delayed"&&s.age>s.delay&&!s.didSplit){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.3,size:5,angle:(n-(s.split-1)/2)*.24,originX:s.x})}if(s.kind==="frost"){players.forEach(p=>{if(p.id!==s.owner&&Math.hypot(p.x-s.x,p.y-s.y)<75)p.slow=.35})}if(s.age>s.life||s.y<0||s.y>H||s.x<0||s.x>W)s.dead=true;const target=players[1-(s.owner-1)];if(!s.dead&&Math.hypot(s.x-target.x,s.y-target.y)<(s.size+21)){hits.add(s.owner);s.dead=true}if(!s.dead&&s.split>0&&s.age>.42&&!s.didSplit&&s.kind!=="delayed"){s.didSplit=true;for(let n=0;n<s.split;n++)shots.push({x:s.x,y:s.y,owner:s.owner,age:0,life:1.1,v:s.v,speed:5.6,size:5,angle:(n-(s.split-1)/2)*.25,originX:s.x})}});shots=shots.filter(s=>!s.dead);zones.forEach(z=>{z.age+=dt;if(z.kind==="slow"){players.forEach(p=>{if(p.id!==z.owner&&Math.hypot(p.x-z.x,p.y-z.y)<z.r)p.slow=.2})}if(z.kind==="orbit"){const target=players[1-(z.owner-1)];if(Math.hypot(target.x-z.x,target.y-z.y)<z.r)hits.add(z.owner)}if(z.kind==="trap"&&z.age>z.life){for(let n=-1;n<=1;n++)shots.push({x:z.x,y:z.y,owner:z.owner,age:0,life:1.3,v:z.owner===1?-1:1,speed:6,size:7,angle:n*.22,originX:z.x});z.dead=true}});zones=zones.filter(z=>!z.dead&&z.age<z.life)
+ if(hits.size===1)awardPoint(hits.values().next().value);
+ else if(hits.size===2)awardPoint(0,"相打ち");
+ else if(roundLeft<=1e-8)awardPoint(0,"時間切れ");
+}
+function awardPoint(id,reason){
+ point=id;pointReason=reason;phase="point";phaseLeft=POINT_TIME;
+ if(id)score[id-1]++;
+ cancelCharges();
+}
+let pointReason="";
+function finishMatch(){
+ active=false;paused=false;phase="done";
+ const winner=score[0]===score[1]?0:score[0]>score[1]?1:2;
+ $("resultTitle").textContent=winner?winner+"P WIN":"DRAW";
+ const verdict=winner?players[winner-1].face.emoji+" "+players[winner-1].face.name+" の勝利。":"引き分け。";
+ $("resultText").textContent=verdict+" 最終スコア "+score.join(" – ");
+ openModal("resultOverlay","again");
+}
 function drawResourceHud(){
  players.forEach(p=>{
   const isFirst=p.id===1,w=264,h=52,x=isFirst?8:W-w-8,y=isFirst?H-h-4:4;
@@ -127,12 +201,46 @@ function drawResourceHud(){
   ctx.restore();
  });
 }
-function draw(){ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#684a35");g.addColorStop(.5,"#3f2b21");g.addColorStop(1,"#684a35");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.strokeStyle="#795c43";ctx.lineWidth=1;for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=40;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.setLineDash([8,10]);ctx.strokeStyle="#b58b5e";ctx.beginPath();ctx.moveTo(0,300);ctx.lineTo(W,300);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#e4c99b";ctx.font="12px sans-serif";ctx.textAlign="center";ctx.fillText("FOOD FIGHT ARENA",480,290);
+function drawMatchHud(){
+ if(!round)return;
+ const [lo,hi]=lane();
+ ctx.save();
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ if(roundLeft<PRESSURE_TIME&&phase!=="ready"){
+  ctx.fillStyle="#29131680";ctx.fillRect(0,57,lo-31,H-114);ctx.fillRect(hi+31,57,W-hi-31,H-114);
+  ctx.strokeStyle="#f8b87c";ctx.setLineDash([7,7]);
+  for(const x of [lo-31,hi+31]){
+   ctx.beginPath();ctx.moveTo(x,57);ctx.lineTo(x,H-57);ctx.stroke();
+  }
+  ctx.setLineDash([]);
+ }
+ ctx.fillStyle="#2b1d16";ctx.fillRect(W/2-136,7,272,53);
+ ctx.font="bold 20px sans-serif";ctx.fillStyle="#fff0d6";
+ ctx.fillText("1P  "+score[0]+"  :  "+score[1]+"  2P",W/2,24);
+ ctx.font="bold 14px sans-serif";ctx.fillStyle=roundLeft<=PRESSURE_TIME?"#ffb583":"#e8cfa9";
+ ctx.fillText("ROUND "+round+"/"+MAX_ROUNDS+"   •   "+Math.ceil(roundLeft)+"s",W/2,46);
+ if(phase==="ready"||phase==="point"){
+  const label=phase==="ready"?(phaseLeft>.75?"READY":"GO"):point?point+"P POINT":pointReason;
+  ctx.fillStyle="#2b1d16ed";ctx.fillRect(W/2-150,H/2-39,300,78);
+  ctx.font="bold 34px sans-serif";ctx.fillStyle="#fff0d6";ctx.fillText(label,W/2,H/2);
+ }
+ ctx.restore();
+}
+function draw(){ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#684a35");g.addColorStop(.5,"#3f2b21");g.addColorStop(1,"#684a35");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.strokeStyle="#795c43";ctx.lineWidth=1;for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=40;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.setLineDash([8,10]);ctx.strokeStyle="#b58b5e";ctx.beginPath();ctx.moveTo(0,300);ctx.lineTo(W,300);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#e4c99b";ctx.font="12px sans-serif";ctx.textAlign="center";if(phase==="play")ctx.fillText("FOOD FIGHT ARENA",480,290);
 zones.forEach(z=>{ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fillStyle=z.kind==="slow"?"#a9d9ed22":"#dca2c533";ctx.fill();ctx.strokeStyle=z.kind==="slow"?"#a9d9ed88":"#dca2c588";ctx.stroke()});
-players.forEach(p=>{ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(p.x,p.y,31,0,Math.PI*2);ctx.fillStyle=p.color+"22";ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;ctx.font="42px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.face.emoji,p.x,p.y);ctx.fillStyle=p.color;ctx.font="bold 13px sans-serif";ctx.fillText(p.id===1?"1P":"2P",p.x,p.y+(p.id===1?-48:51));if(p.special>0){ctx.strokeStyle=p.color+"99";ctx.beginPath();ctx.arc(p.x,p.y,39,0,Math.PI*2);ctx.stroke()}ctx.restore()});
+players.forEach(p=>{ctx.save();ctx.shadowColor=p.color;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(p.x,p.y,31,0,Math.PI*2);ctx.fillStyle=p.color+"22";ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;ctx.font="42px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.face.emoji,p.x,p.y);ctx.fillStyle=p.color;ctx.font="bold 13px sans-serif";ctx.fillText((p.moveDir<0?"◀ ":"")+(p.id===1?"1P":"2P")+(p.moveDir>0?" ▶":""),p.x,p.y+(p.id===1?-48:51));if(p.special>0){ctx.strokeStyle=p.color+"99";ctx.beginPath();ctx.arc(p.x,p.y,39,0,Math.PI*2);ctx.stroke()}ctx.restore()});
 shots.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.age*5);ctx.beginPath();ctx.arc(0,0,s.size,0,Math.PI*2);ctx.fillStyle=s.owner===1?"#d4e89a":"#ff9879";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=14;ctx.fill();ctx.restore()});
-ctx.fillStyle="#ead6b5";ctx.font="11px sans-serif";ctx.textAlign="left";ctx.fillText("ONE HIT TO WIN",16,20);ctx.textAlign="right";ctx.fillText("NO HEAL / NO SECOND CHANCE",674,20);drawResourceHud()}
-function loop(now){const dt=Math.min(.035,(now-last)/1000);last=now;if(active&&!paused)update(dt,now);draw();if(active||paused)raf=requestAnimationFrame(loop);else raf=0}
+drawResourceHud();drawMatchHud()}
+function loop(now){
+ const dt=clamp((now-last)/1000,0,.1);last=now;
+ if(active&&!paused){
+  accumulator+=dt;
+  while(accumulator+1e-9>=TICK&&active&&!paused){
+   accumulator=Math.max(0,accumulator-TICK);advanceMatch(TICK);
+  }
+ }
+ draw();raf=active?requestAnimationFrame(loop):0;
+}
 const battleKeys=new Set(["KeyA","KeyD","Fire1","ArrowLeft","ArrowRight","Space","Enter","ShiftLeft","ShiftRight"]);
 window.addEventListener("keydown",e=>{
  if(e.code==="Escape"&&active){
@@ -151,7 +259,7 @@ window.addEventListener("keydown",e=>{
   return;
  }
  const action=e.key.toLowerCase()==="s"?"Fire1":e.code;
- if(!active||paused||e.altKey||e.ctrlKey||e.metaKey||!battleKeys.has(action))return;
+ if(!canPlay()||e.altKey||e.ctrlKey||e.metaKey||!battleKeys.has(action))return;
  if(e.target instanceof HTMLElement&&e.target.closest("button, input, textarea, select, a[href], [contenteditable]"))return;
  e.preventDefault();
  if(e.repeat)return;
@@ -162,16 +270,16 @@ window.addEventListener("keydown",e=>{
   case "ArrowRight":players[1].moveDir=1;break;
   case "Fire1":beginCharge(0);break;
   case "Enter":beginCharge(1);break;
-  case "Space":special(players[0]);break;
-  case "ShiftLeft":case "ShiftRight":special(players[1]);break;
+  case "Space":useSpecial(0);break;
+  case "ShiftLeft":case "ShiftRight":useSpecial(1);break;
  }
 });
 window.addEventListener("keyup",e=>{
- if(!active||paused)return;
+ if(!canPlay())return;
  if(e.key.toLowerCase()==="s")releaseCharge(0);
  if(e.code==="Enter")releaseCharge(1);
 });
-window.addEventListener("blur",cancelCharges);
+window.addEventListener("blur",()=>{if(active&&!paused)pauseGame()});
 $("goSelect").onclick=beginSelect;
 $("backStart").onclick=showTitle;
 $("confirmSelect").onclick=nextSelect;
