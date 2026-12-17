@@ -1,58 +1,59 @@
 # HCS-S2A125-2025
 
-個人で制作したWeb作品を公開・管理するためのサイトです。  
-ゲームや小さなツール、試作ページなどを掲載しています。
+ブラウザーで遊べる自作ゲームを公開しています。
 
-## 🌐 Website
+**[作品一覧を開く](https://hcs-s2a125-2025.github.io/)**
 
-- **公開サイト:** https://hcs-s2a125-2025.github.io/
+## 公開中のゲーム
 
-## 📁 Projects
+| 作品 | 内容 |
+| --- | --- |
+| [SHOOTOUT — FOOD FIGHT](https://hcs-s2a125-2025.github.io/games/shootout/) | 食べ物の絵文字で戦う、一撃決着のローカル対戦シューティング |
+| [絵文字バトルアリーナ](https://hcs-s2a125-2025.github.io/games/battle/) | 絵文字キャラクターで戦う2人対戦アクション |
+| [INSANE CLICKER](https://hcs-s2a125-2025.github.io/games/insane-clicker/) | クリックで集め、強化を購入して進めるクリッカー |
+| [ROGUE — Emoji Dungeon](https://hcs-s2a125-2025.github.io/games/rogue/) | ダンジョンを探索するローグライク |
 
-| 作品 | 内容 | 状態 |
-|---|---|---|
-| 絵文字バトルアリーナ | 2人で遊べる対戦アクションゲーム | 公開中 |
-| シンプル電卓 | 基本的な四則演算を行う電卓 | 準備中 |
-| 実験・試作 | アイデアの試作や小さな実験ページ | 随時追加予定 |
+## SHOOTOUTの遊び方
 
-## 🛠 使用技術
+同じPCのキーボードで2人で遊びます。1P、2Pの順に10種類の食べ物からキャラクターを選び、相手に一撃当てれば勝ちです。キャラクターごとに通常攻撃・チャージ攻撃・特殊アクションが異なります。
 
-- HTML
-- CSS
-- JavaScript
-- GitHub Pages
+| 操作 | 1P（画面下） | 2P（画面上） |
+| --- | --- | --- |
+| 左右に移動 | `A` / `D` | `←` / `→` |
+| 攻撃／チャージ | `S` | `Enter` |
+| 特殊アクション | `Space` | `Shift` |
 
-## 📂 Directory structure
+- 移動キーを一度押すと、その方向に移動し続けます。逆方向のキーで向きを切り替えます。
+- 攻撃キーを短く押して離すと通常攻撃、長く押して離すとチャージ攻撃です。攻撃や特殊アクションにはエネルギーを使います。チャージ中以外はエネルギーが徐々に回復します。
+- `Esc` で一時停止・再開。対戦画面上部のスライダーで両プレイヤーの移動速度を調整できます。
+
+## ローカルで確認する
+
+HTML・CSS・JavaScriptの静的サイトです。ビルドは不要です。Python 3が使える場合は、リポジトリのルートで次を実行してください。
+
+```sh
+python -m http.server 8000
+```
+
+- 作品一覧: `http://localhost:8000/`
+- SHOOTOUT: `http://localhost:8000/games/shootout/`
+
+SHOOTOUTの画面装飾には、CDN経由で `game-hud` のCSSを読み込んでいます。
+
+## ディレクトリ構成
 
 ```text
 .
-├── index.html
-├── games/
-│   └── battle/
-│       └── index.html
-├── tools/
-│   └── calculator/
-│       └── index.html
-└── experiments/
-    └── (experimental projects)
+├── index.html             # 作品一覧
+├── assets/                # 共通素材
+└── games/
+    ├── battle/            # 絵文字バトルアリーナ
+    ├── shootout/          # SHOOTOUT — FOOD FIGHT
+    │   ├── index.html
+    │   ├── css/style.css
+    │   └── js/game.js
+    ├── insane-clicker/    # INSANE CLICKER
+    └── rogue/             # ROGUE — Emoji Dungeon
 ```
 
-## 🚀 Publishing
-
-このサイトは GitHub Pages を利用して公開しています。
-
-1. リポジトリにHTML、CSS、JavaScript、画像などのファイルを追加・更新します。
-2. 変更をGitHubに push します。
-3. GitHub Pagesの設定に従ってサイトへ反映されます。
-
-各作品はフォルダごとに管理し、フォルダ内に `index.html` を配置することでページを公開できます。
-
-## 📝 Notes
-
-- 公開リポジトリの内容は誰でも閲覧できます。
-- APIキー、パスワード、個人情報などの秘密情報は登録しないでください。
-- 各作品は制作・更新に合わせて内容を変更する場合があります。
-
----
-
-© HCS-S2A125-2025
+公開には GitHub Pages を使用しています。リポジトリは公開されているため、APIキーや個人情報はコミットしないでください。
